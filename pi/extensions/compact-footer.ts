@@ -2,15 +2,14 @@
  * Compact one-line footer for Pi.
  *
  * Keeps the useful status information without Pi's default three-row footer:
- * shortened pwd, git branch, session name, extension statuses, model, context
- * usage, and token totals. Thinking level and reasoning text are intentionally
- * omitted.
+ * git branch, session name, extension statuses (except MCP), model, context
+ * usage, and token totals. Working directory, thinking level, and reasoning text
+ * are intentionally omitted.
  */
 
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { isAbsolute, relative, resolve, sep } from "node:path";
+import { rgbColor, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 type UsageLike = {
 	input: number;
@@ -50,20 +49,6 @@ function formatTokens(count: number): string {
 
 function sanitize(text: string): string {
 	return text.replace(/[\r\n\t]+/g, " ").replace(/ +/g, " ").trim();
-}
-
-function formatCwd(cwd: string): string {
-	const home = process.env.HOME || process.env.USERPROFILE;
-	if (!home) return cwd;
-
-	const resolvedCwd = resolve(cwd);
-	const resolvedHome = resolve(home);
-	const rel = relative(resolvedHome, resolvedCwd);
-	const insideHome =
-		rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
-
-	if (!insideHome) return cwd;
-	return rel === "" ? "~" : `~${sep}${rel}`;
 }
 
 function joinLeftAndRight(left: string, right: string, width: number): string {
@@ -136,11 +121,13 @@ export default function (pi: ExtensionAPI) {
 					const branch = footerData.getGitBranch();
 					const sessionName = sanitize(sm.getSessionName() ?? "");
 
-					let location = sanitize(formatCwd(sm.getCwd()));
-					if (branch) location += ` (${sanitize(branch)})`;
-					if (sessionName) location += ` • ${sessionName}`;
+					const locationParts: string[] = [];
+					if (branch) locationParts.push(`(${sanitize(branch)})`);
+					if (sessionName) locationParts.push(sessionName);
+					const location = locationParts.join(" • ");
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
+						.filter(([key]) => key !== "mcp")
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([key, text]) => {
 							const value = sanitize(text);
@@ -148,7 +135,7 @@ export default function (pi: ExtensionAPI) {
 							if (key === "permissions") {
 								if (value.includes("Bypass Permissions")) return theme.fg("error", value);
 								if (value.includes("Full Auto")) return theme.fg("warning", value);
-								if (value.includes("Accept Edits")) return theme.fg("success", value);
+								if (value.includes("Accept Edits")) return theme.style(value, { fg: rgbColor(71, 130, 200) });
 								return theme.fg("muted", value);
 							}
 							return theme.fg("muted", value);
@@ -156,7 +143,9 @@ export default function (pi: ExtensionAPI) {
 						.filter(Boolean);
 
 					const leftSeparator = theme.fg("dim", " • ");
-					const left = [...statuses, theme.fg("muted", location)].join(leftSeparator);
+					const leftParts = [...statuses];
+					if (location) leftParts.push(theme.fg("muted", location));
+					const left = leftParts.join(leftSeparator);
 					const modelName = ctx.model?.id || "no-model";
 					const percent = context?.percent ?? null;
 					const percentText = percent === null ? "?" : `${percent.toFixed(percent >= 10 ? 0 : 1)}%`;
