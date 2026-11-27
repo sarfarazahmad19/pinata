@@ -14,12 +14,14 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 
 - Claude-style dark theme with grouped tool cards, syntax-highlighted output, and diff rendering
 - Tomorrow Night theme ported from the pre-0.13 default palette
-- Compact footer with permission mode, location, model, context, and token usage
+- Compact footer with permission mode, location, session title, model, context, and token usage
+- Automatic session titles with configurable footer placement and terminal-title sync
 - Live thinking display plus spinner and privacy controls
 - Piñata startup notification and mascot header
 - Shell guardrails, permission modes, and Shift+Tab mode switching
 - Plan mode for read-only exploration before implementation
 - Mnemopi-powered project memory with automatic turn capture/recall, SQLite FTS5, and no cloud service
+- Local peer discovery and messaging between Piñata sessions
 - Flexible provider routing, OpenAI-compatible/local providers, and MCP support
 - Custom keybindings, `/theme` selection, and lightweight diagnostics
 
@@ -66,6 +68,36 @@ Or launch with a theme for one session:
 ```bash
 nix run .#pinata -- --use-theme claude-code-dark
 ```
+
+## Session titles
+
+Piñata automatically generates a concise session title after the first completed exchange using the active model. The title is saved as the Pi session name and synchronized to the terminal tab/window title. Manual `/name` values take precedence.
+
+Use `/session-title` to regenerate it or `/session-title status` to inspect the current title and model.
+
+Piñata ships defaults in `pi/pi-session-title.json` (installed as `${PI_CODING_AGENT_DIR}/pi-session-title.json`): `thinkingLevel: "minimal"` and `maxTokens: 1024`. The upstream 40-token default truncates reasoning models mid-thought, which yields no title at all. Piñata also patches `@oipsanthony/pi-session-title` 0.3.5 to forward the Pi session id, because OpenCode-compatible providers reject title requests without `x-opencode-session` (`400 MissingSessionID`).
+
+The compact footer shows the title on the left by default. Change it for the current session:
+
+```text
+/compact-footer title right
+/compact-footer title hidden
+/compact-footer title left
+```
+
+Run `/compact-footer title` to choose interactively. To make the position persistent, set it in project-local `.pi/settings.json`:
+
+```json
+{
+  "pinataFooter": {
+    "sessionTitlePosition": "right"
+  }
+}
+```
+
+Accepted values are `left`, `right`, and `hidden`.
+
+See [Session titles](docs/session-titles.md) for generation, precedence, configuration, terminal-title sync, Claude Code comparison, and limitations.
 
 ## Your data
 
@@ -128,6 +160,35 @@ Clear memory explicitly by scope:
 ```
 
 `/memory clear` never touches the global bank unless `global` or `all` is named.
+
+## Peer messaging
+
+Piñata sessions on the same machine can discover each other and exchange messages through a localhost broker. Start two Piñata sessions in different terminals, then use:
+
+```text
+/peers
+/peers all
+/peers machine
+/peers directory
+/peers repo
+/peers status
+/peers send <name-or-id> <message>
+/peers name <name>
+/peers summary <text>
+/peers broker stop
+```
+
+The model can also use `list_peers`, `send_message`, `set_name`, `set_summary`, and `check_messages`. Peers receive Docker-style names such as `pinata-pts6`; rename one with `/peers name poker-engine`, then send with `/peers send poker-engine "status?"`. `/peers` excludes the current session; `/peers all` includes it. Inbound messages are delivered into the active session and acknowledged only after delivery.
+
+The broker stores its SQLite database and private token beneath the Piñata state directory and uses Git's common directory so repository scope works across worktrees. The port is derived from that state path (base `7898`), so separate `PINATA_STATE_DIR` trees get separate brokers; override with `PINATA_PEERS_PORT`. `/peers status` shows the port in use.
+
+Delivery is **at-least-once**: inbound messages are acknowledged after the turn settles, so a crash between delivery and settlement can redeliver. Retries back off and are dead-lettered after repeated failures.
+
+The broker binds to loopback, requires a shared token, and gives every session a private secret for heartbeat, polling, acknowledgments, renames, and unregistering. Peer messages are stored as plaintext SQLite, and machine-scope discovery exposes each peer's working directory, repository path, and summary to other sessions of the same user.
+
+Stop the broker with `/peers broker stop` (it asks for confirmation and reports how many sessions are affected); it restarts automatically when a session next needs it.
+
+Peer messages are untrusted input. The broker is local-only and authenticated, but it is not an OS sandbox or permission relay.
 
 ## Use Piñata in your own flake
 

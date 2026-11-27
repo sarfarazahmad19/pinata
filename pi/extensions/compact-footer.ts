@@ -19,6 +19,12 @@ type UsageLike = {
 	cost: { total: number };
 };
 
+export type SessionTitlePosition = "left" | "right" | "hidden";
+
+export function normalizeSessionTitlePosition(value: unknown): SessionTitlePosition {
+	return value === "right" || value === "hidden" || value === "left" ? value : "left";
+}
+
 type Totals = {
 	input: number;
 	output: number;
@@ -71,6 +77,8 @@ function joinLeftAndRight(left: string, right: string, width: number): string {
 
 export default function (pi: ExtensionAPI) {
 	let enabled = true;
+	let renderFooter: (() => void) | undefined;
+	let sessionTitlePosition: SessionTitlePosition = "left";
 
 	const install = (ctx: ExtensionContext) => {
 		let cachedKey: string | undefined;
@@ -111,6 +119,7 @@ export default function (pi: ExtensionAPI) {
 
 		ctx.ui.setFooter((tui, theme, footerData) => {
 			const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
+			renderFooter = () => tui.requestRender();
 
 			return {
 				dispose: unsubscribe,
@@ -123,28 +132,31 @@ export default function (pi: ExtensionAPI) {
 
 					const locationParts: string[] = [];
 					if (branch) locationParts.push(`(${sanitize(branch)})`);
-					if (sessionName) locationParts.push(sessionName);
 					const location = locationParts.join(" • ");
+					const sessionTitle = sessionName ? theme.fg("muted", sessionName) : "";
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
 						.filter(([key]) => key !== "mcp")
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([key, text]) => {
 							const value = sanitize(text);
-							if (!value) return "";
+							if (!value) return { key, text: "" };
 							if (key === "permissions") {
-								if (value.includes("Bypass Permissions")) return theme.fg("error", value);
-								if (value.includes("Full Auto")) return theme.fg("warning", value);
-								if (value.includes("Accept Edits")) return theme.style(value, { fg: rgbColor(71, 130, 200) });
-								return theme.fg("muted", value);
+								if (value.includes("Bypass Permissions")) return { key, text: theme.fg("error", value) };
+								if (value.includes("Full Auto")) return { key, text: theme.fg("warning", value) };
+								if (value.includes("Accept Edits")) return { key, text: theme.style(value, { fg: rgbColor(71, 130, 200) }) };
+								return { key, text: theme.fg("muted", value) };
 							}
-							return theme.fg("muted", value);
+							return { key, text: theme.fg("muted", value) };
 						})
-						.filter(Boolean);
+						.filter(({ text }) => text);
 
 					const leftSeparator = theme.fg("dim", " • ");
-					const leftParts = [...statuses];
+					const leftParts = statuses
+						.filter(({ key }) => key !== "mnemopi")
+						.map(({ text }) => text);
 					if (location) leftParts.push(theme.fg("muted", location));
+					if (sessionTitlePosition === "left" && sessionTitle) leftParts.push(sessionTitle);
 					const left = leftParts.join(leftSeparator);
 					const modelName = ctx.model?.id || "no-model";
 					const percent = context?.percent ?? null;
@@ -156,7 +168,8 @@ export default function (pi: ExtensionAPI) {
 							? "warning"
 							: "dim";
 					const separator = theme.fg("dim", " · ");
-					const rightCore = `${theme.fg("muted", modelName)}${separator}${theme.fg(contextColor, contextText)}`;
+					const memoryStatus = statuses.find(({ key }) => key === "mnemopi")?.text;
+					const rightCore = `${theme.fg("muted", modelName)}${separator}${theme.fg(contextColor, contextText)}${memoryStatus ? `${separator}${memoryStatus}` : ""}`;
 
 					const tokenParts: string[] = [];
 					if (totals.input) tokenParts.push(`↑${formatTokens(totals.input)}`);
@@ -164,7 +177,10 @@ export default function (pi: ExtensionAPI) {
 					const usageSuffix = tokenParts.length > 0
 						? `${separator}${theme.fg("dim", tokenParts.join(" "))}`
 						: "";
-					const rightWithUsage = rightCore + usageSuffix;
+					let rightWithUsage = rightCore + usageSuffix;
+					if (sessionTitlePosition === "right" && sessionTitle) {
+						rightWithUsage += `${separator}${sessionTitle}`;
+					}
 
 					if (visibleWidth(left) + visibleWidth(separator) + visibleWidth(rightWithUsage) <= width) {
 						return [joinLeftAndRight(left, rightWithUsage, width)];
@@ -186,15 +202,45 @@ export default function (pi: ExtensionAPI) {
 		});
 	};
 
+	pi.on("session_info_changed", () => {
+		renderFooter?.();
+	});
+
 	pi.on("session_start", (_event, ctx) => {
+		const footerSettings = (pi.getSettings() as unknown as {
+			pinataFooter?: { sessionTitlePosition?: unknown };
+		}).pinataFooter;
+		sessionTitlePosition = normalizeSessionTitlePosition(footerSettings?.sessionTitlePosition);
 		if (ctx.mode === "tui" && enabled) install(ctx);
 	});
 
 	pi.registerCommand("compact-footer", {
-		description: "Toggle the compact one-line footer",
-		handler: async (_args, ctx) => {
+		description: "Toggle the compact footer or position its session title",
+		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("compact-footer requires interactive mode", "error");
+				return;
+			}
+
+			const [subcommand, requested] = args.trim().split(/\s+/, 2);
+			if (subcommand === "title") {
+				let next = requested;
+				if (!next) {
+					next = await ctx.ui.select("Session title position", ["left", "right", "hidden"]);
+				}
+				if (!next) return;
+				if (next !== "left" && next !== "right" && next !== "hidden") {
+					ctx.ui.notify("Usage: /compact-footer title [left|right|hidden]", "error");
+					return;
+				}
+				sessionTitlePosition = next;
+				if (enabled) install(ctx);
+				ctx.ui.notify(`Session title position: ${next}`, "info");
+				return;
+			}
+
+			if (args.trim()) {
+				ctx.ui.notify("Usage: /compact-footer [title [left|right|hidden]]", "error");
 				return;
 			}
 
@@ -204,6 +250,7 @@ export default function (pi: ExtensionAPI) {
 				ctx.ui.notify("Compact footer enabled", "info");
 			} else {
 				ctx.ui.setFooter(undefined);
+				renderFooter = undefined;
 				ctx.ui.notify("Default footer restored", "info");
 			}
 		},

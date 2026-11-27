@@ -21,6 +21,7 @@
   "packages": [
     "@PI_PACKAGES_DIR@/@aliou/pi-guardrails",
     "@PI_PACKAGES_DIR@/@narumitw/pi-plan-mode",
+    "@PI_PACKAGES_DIR@/@oipsanthony/pi-session-title",
     "@PI_PACKAGES_DIR@/pi-free",
     "@PI_PACKAGES_DIR@/pi-mcp-adapter",
     "@PI_UI_DIR@",
@@ -31,6 +32,9 @@
   ],
   "terminalTheme": false,
   "themeAdaptive": true,
+  "pinataFooter": {
+    "sessionTitlePosition": "left"
+  },
   "pinataMnemopi": {
     "enabled": true,
     "retainEveryTurns": 4,

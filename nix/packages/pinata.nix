@@ -13,6 +13,7 @@
   wrapper-src,
   config-dir,
   extensions-dir,
+  peers-dir,
   themes-dir,
 }:
 
@@ -29,6 +30,7 @@ let
       PI_UI_DIR = uiDir;
       PI_PERMISSIONS_DIR = pi-permissions;
       PI_EXTENSIONS_DIR = extensions-dir;
+      PEERS_DIR = peers-dir;
       PI_THEMES_DIR = themes-dir;
       PI_CONFIG_DIR = config-dir;
     };
