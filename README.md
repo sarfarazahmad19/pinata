@@ -18,7 +18,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Automatic session titles with configurable footer placement and terminal-title sync
 - Live thinking display plus spinner and privacy controls
 - Piñata startup notification and mascot header
-- Shell guardrails, permission modes, and Shift+Tab mode switching
+- Shell guardrails, fullAuto permissions by default, and Shift+Tab mode switching
 - Plan mode for read-only exploration before implementation
 - Mnemopi-powered project memory with automatic turn capture/recall, SQLite FTS5, and no cloud service
 - Local peer discovery and messaging between Piñata sessions
@@ -53,6 +53,10 @@ pinata --version
 ```
 
 Piñata installs a `pinata` executable, not a replacement `pi` executable.
+
+Permissions default to `fullAuto`: file edits and normal Bash commands run without prompting, while dangerous commands still require confirmation. Recursive deletion beneath `/tmp` is treated as disposable temporary cleanup; deleting `/tmp` itself, system paths, home directories, or paths escaping through `..` remains protected.
+
+See [Permission modes](docs/permission-modes.md) for the full mode breakdown, Claude Code/OMP comparison, configuration, and safety limitations.
 
 ## Themes
 

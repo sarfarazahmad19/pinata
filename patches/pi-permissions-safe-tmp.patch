@@ -1,0 +1,37 @@
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -28,7 +28,7 @@
+ 
+ import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+ import { readFile } from "node:fs/promises";
+-import { resolve } from "node:path";
++import { resolve, sep } from "node:path";
+ import { homedir } from "node:os";
+ 
+ // --- Types ---
+@@ -521,12 +521,22 @@
+ 
+       const normalized = resolve(resolved);
+ 
+-      // If the resolved path is within or equal to cwd, it's safe (project-scoped)
+-      if (normalized === normalizedCwd || normalized.startsWith(normalizedCwd + "/")) {
++      // If the resolved path is within or equal to cwd, it's safe (project-scoped).
++      if (normalized === normalizedCwd || normalized.startsWith(normalizedCwd + sep)) {
+         continue;
+       }
+ 
+-      // Outside project → dangerous
++      // Temporary directories are disposable by design. Allow deletion below
++      // the system/user temp roots, but never the roots themselves.
++      const tempRoots = [
++        resolve("/tmp"),
++        resolve(process.env.TMPDIR || "/tmp"),
++      ];
++      if (tempRoots.some((root) => normalized.startsWith(root + sep))) {
++        continue;
++      }
++
++      // Outside project and temp roots → dangerous
+       return { description: `recursive force delete outside project (${target})` };
+     }
+ 

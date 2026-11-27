@@ -1,0 +1,10 @@
+{
+  "permissionGate": {
+    "allowedPatterns": [
+      {
+        "pattern": "^rm\\s+(?:-[a-z]*r[a-z]*f[a-z]*|-[a-z]*f[a-z]*r[a-z]*|-r\\s+-f|-f\\s+-r)\\s+(?:--\\s+)?/tmp/(?!.*\\.\\.(?:/|$))[^\\s;&|]+(?:\\s+/tmp/(?!.*\\.\\.(?:/|$))[^\\s;&|]+)*\\s*$",
+        "regex": true
+      }
+    ]
+  }
+}

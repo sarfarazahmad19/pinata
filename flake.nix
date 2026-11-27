@@ -59,6 +59,7 @@
             ./patches/pi-permissions-shift-tab.patch
             ./patches/pi-permissions-agent-dir.patch
             ./patches/pi-permissions-status-arrows.patch
+            ./patches/pi-permissions-safe-tmp.patch
           ];
         };
         mnemopi = pkgs.callPackage ./nix/packages/mnemopi.nix {
@@ -311,6 +312,26 @@
               touch "$out"
             '';
 
+          safe-tmp-delete = pkgs.runCommand "pinata-safe-tmp-delete"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.GUARDRAILS_CONFIG = "${./pi/extensions/guardrails.json}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/safe-tmp-delete.test.mts}
+              touch "$out"
+            '';
+
+          permissions-tmp = pkgs.runCommand "pinata-permissions-tmp"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.PERMISSIONS_EXTENSION = "${piPackages.pi-permissions}/extensions/index.ts";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/permissions-tmp.test.mts}
+              touch "$out"
+            '';
+
           smoke =
             let
               pi = piPackages.pinata;
@@ -352,6 +373,7 @@
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi/core.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/peer-messaging.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/peers/broker.mjs"
+                jq -e '.mode == "fullAuto"' "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json" > /dev/null
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataFooter.sessionTitlePosition == "left"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-session-title"))' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
