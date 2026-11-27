@@ -355,7 +355,6 @@
                 jq -e '.packages | any(endswith("/pi-session-title"))' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.maxTokens >= 512 and .thinkingLevel == "minimal"' "$PI_WDIR_STATE_DIR/agent/pi-session-title.json" > /dev/null
                 jq -e '.pinataMnemopi.enabled == true and .pinataMnemopi.scope == "project" and .pinataMnemopi.extract == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
-                jq -e '.packages | any(endswith("/pi-memoria") | not)' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
                 export PINATA_MNEMOPI_DIR="$TMPDIR/mnemopi"
