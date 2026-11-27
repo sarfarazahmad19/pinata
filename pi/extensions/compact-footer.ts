@@ -77,6 +77,7 @@ function joinLeftAndRight(left: string, right: string, width: number): string {
 
 export default function (pi: ExtensionAPI) {
 	let enabled = true;
+	let renderFooter: (() => void) | undefined;
 	let sessionTitlePosition: SessionTitlePosition = "left";
 
 	const install = (ctx: ExtensionContext) => {
@@ -118,6 +119,7 @@ export default function (pi: ExtensionAPI) {
 
 		ctx.ui.setFooter((tui, theme, footerData) => {
 			const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
+			renderFooter = () => tui.requestRender();
 
 			return {
 				dispose: unsubscribe,
@@ -197,6 +199,10 @@ export default function (pi: ExtensionAPI) {
 		});
 	};
 
+	pi.on("session_info_changed", () => {
+		renderFooter?.();
+	});
+
 	pi.on("session_start", (_event, ctx) => {
 		const footerSettings = (pi.getSettings() as unknown as {
 			pinataFooter?: { sessionTitlePosition?: unknown };
@@ -241,6 +247,7 @@ export default function (pi: ExtensionAPI) {
 				ctx.ui.notify("Compact footer enabled", "info");
 			} else {
 				ctx.ui.setFooter(undefined);
+				renderFooter = undefined;
 				ctx.ui.notify("Default footer restored", "info");
 			}
 		},

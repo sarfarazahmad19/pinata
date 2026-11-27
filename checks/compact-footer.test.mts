@@ -19,6 +19,7 @@ assert.equal(extension.normalizeSessionTitlePosition("hidden"), "hidden");
 assert.equal(extension.normalizeSessionTitlePosition("center"), "left");
 
 let footerFactory: any;
+let renderCount = 0;
 const notices: Array<{ message: string; type?: string }> = [];
 const ctx = {
 	mode: "tui",
@@ -46,7 +47,7 @@ async function sessionStart() {
 
 function renderFooter(width = 180): string {
 	const footer = footerFactory(
-		{ requestRender() {} },
+		{ requestRender() { renderCount += 1; } },
 		{ fg: (_color: string, text: string) => text, style: (text: string) => text },
 		{
 			onBranchChange: () => () => {},
@@ -62,6 +63,13 @@ test.before(sessionStart);
 test("session title appears on the left by default", () => {
 	const line = renderFooter();
 	assert.ok(line.indexOf("Fix login redirect") < line.indexOf("test-model"));
+});
+
+test("session name changes trigger a footer re-render", async () => {
+	renderFooter();
+	const before = renderCount;
+	for (const handler of handlers.get("session_info_changed") ?? []) await handler({ name: "New title" }, ctx);
+	assert.ok(renderCount > before);
 });
 
 test("/compact-footer title right moves the session title to the right", async () => {
