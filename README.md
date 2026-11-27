@@ -6,6 +6,10 @@ Piñata is a portable, reproducible Nix flake for Pi. It packages Pi, extensions
 
 It works standalone and as an input to a larger flake.
 
+<p align="center">
+  <img src="docs/images/pinata-demo.png" alt="Piñata running Pi with startup help, tool cards, and compact footer" width="1000">
+</p>
+
 ## Quick start
 
 ```bash
@@ -35,6 +39,10 @@ nix run .#pinata
 - Ripgrep for `pi-memoria` session search
 
 Memory is provided by `pi-memoria`, which uses Node's built-in SQLite support and does not require a daemon or native SQLite addon.
+
+## Compact footer
+
+![Piñata compact footer with permission mode, location, model, context, and token usage](docs/images/pinata-footer.png)
 
 ## Runtime state
 

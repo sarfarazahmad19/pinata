@@ -34,21 +34,26 @@ link_if_missing() {
 render_template() {
   local source="$1"
   local target="$2"
+  local tmp
+  tmp="$(mktemp "$target.tmp.XXXXXX")"
   sed \
     -e "s|@PI_PACKAGES_DIR[@]|$packages_dir|g" \
     -e "s|@PI_UI_DIR[@]|$ui_dir|g" \
     -e "s|@PI_PERMISSIONS_DIR[@]|$permissions_dir|g" \
     -e "s|@PI_THEMES_DIR[@]|$themes_dir|g" \
-    "$source" > "$target.tmp"
-  mv -f "$target.tmp" "$target"
+    "$source" > "$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$target"
 }
 
 copy_config() {
   local source="$1"
   local target="$2"
-  cat "$source" > "$target.tmp"
-  chmod 600 "$target.tmp"
-  mv -f "$target.tmp" "$target"
+  local tmp
+  tmp="$(mktemp "$target.tmp.XXXXXX")"
+  cat "$source" > "$tmp"
+  chmod 600 "$tmp"
+  mv -f "$tmp" "$target"
 }
 
 # Immutable resources are linked into the writable runtime directory.
