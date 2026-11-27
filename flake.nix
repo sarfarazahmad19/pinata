@@ -152,6 +152,7 @@
 
           theme-json = pkgs.runCommand "pinata-theme-json" { nativeBuildInputs = [ pkgs.jq ]; } ''
             jq empty ${./themes/claude-code-dark.json}
+            jq empty ${./themes/alacritty-tomorrow-night.json}
             touch "$out"
           '';
 
@@ -184,6 +185,31 @@
               .colors.syntaxOperator == "monokaiKeyword" and
               .colors.syntaxPunctuation == "monokaiText"
             ' ${./themes/claude-code-dark.json} > /dev/null
+            touch "$out"
+          '';
+
+          alacritty-tomorrow-night-theme = pkgs.runCommand "pinata-alacritty-tomorrow-night-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
+            jq -e '
+              .name == "alacritty-tomorrow-night" and
+              .appearance == "dark" and
+              .vars.background == "#1D1F21" and
+              .vars.foreground == "#C5C8C6" and
+              .vars.accent == "#7AA6DA" and
+              .vars.success == "#B9CA4A" and
+              .vars.error == "#D54E53" and
+              .vars.warning == "#E7C547" and
+              .vars.searchBg == "#FFFFFF" and
+              .vars.searchFg == "#000000" and
+              .colors.mdCode == "cyan" and
+              .colors.mdHeading == "foregroundBright" and
+              .colors.syntaxComment == "comment" and
+              .colors.syntaxKeyword == "magenta" and
+              .colors.syntaxFunction == "blue" and
+              .colors.syntaxString == "green" and
+              .colors.syntaxNumber == "yellow" and
+              .colors.syntaxType == "normalCyan" and
+              .colors.syntaxOperator == "red"
+            ' ${./themes/alacritty-tomorrow-night.json} > /dev/null
             touch "$out"
           '';
 

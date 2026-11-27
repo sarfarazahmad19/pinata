@@ -25,6 +25,7 @@ const ctx = {
       { name: "dark" },
       { name: "light" },
       { name: "claude-code-dark" },
+      { name: "alacritty-tomorrow-night" },
     ],
     setTheme(name: string) {
       applied.push(name);
@@ -94,6 +95,10 @@ test("theme commands complete installed theme names", () => {
   assert.deepEqual(
     commands.get("theme").getArgumentCompletions("cl").map((item: any) => item.value),
     ["claude-code-dark"],
+  );
+  assert.deepEqual(
+    commands.get("theme").getArgumentCompletions("al").map((item: any) => item.value),
+    ["alacritty-tomorrow-night"],
   );
   assert.deepEqual(
     commands.get("theme-preview").getArgumentCompletions("l").map((item: any) => item.value),
