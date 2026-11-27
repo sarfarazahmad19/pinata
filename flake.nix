@@ -383,6 +383,7 @@
                 test "$(readlink "$PI_WDIR_STATE_DIR/agent/sessions")" = "$PI_WDIR_LEGACY_AGENT_DIR/sessions"
                 ${pi}/bin/pinata list > "$TMPDIR/pi-list.txt"
                 cat "$TMPDIR/pi-list.txt"
+                grep -F '@tsubus/pi-superpowers' "$TMPDIR/pi-list.txt" > /dev/null
                 ${pi}/bin/pinata --help > "$TMPDIR/pi-help.txt"
                 grep -F -- '--permission-mode' "$TMPDIR/pi-help.txt" > /dev/null
                 ${pi}/bin/pinata -p --no-session "/memory stats" > /dev/null
@@ -438,6 +439,14 @@
                 jq -e '.ok == true and (.results | length == 1)' "$TMPDIR/tagged-after.json" > /dev/null
                 printf '%s' '{"command":"diagnose","cwd":"/work/project"}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/diagnose.json"
                 jq -e '.ok == true and (.stats.database | contains("mnemopi.db"))' "$TMPDIR/diagnose.json" > /dev/null
+                jq -e '.packages | any(endswith("/@tsubus/pi-superpowers"))' \
+                  "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                printf '%s\n' '{"id":"1","type":"get_commands"}' \
+                  | ${pi}/bin/pinata --mode rpc --no-session > "$TMPDIR/commands.jsonl"
+                jq -s -e '[.[] | .data?.commands? // empty | .[] | .name] | index("skill:using-superpowers") != null' \
+                  "$TMPDIR/commands.jsonl" > /dev/null
+                jq -s -e '[.[] | .data?.commands? // empty | .[] | select(.name | startswith("skill:"))] | length == 15' \
+                  "$TMPDIR/commands.jsonl" > /dev/null
                 touch "$out"
               '';
         }
