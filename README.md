@@ -22,6 +22,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Plan mode for read-only exploration before implementation
 - Mnemopi-powered project memory with automatic turn capture/recall, SQLite FTS5, and no cloud service
 - Local peer discovery and messaging between Piñata sessions
+- Superpowers methodology skills for brainstorming, TDD, debugging, planning, and review
 - Flexible provider routing, OpenAI-compatible/local providers, and MCP support
 - Custom keybindings, `/theme` selection, and lightweight diagnostics
 
@@ -98,6 +99,14 @@ Run `/compact-footer title` to choose interactively. To make the position persis
 Accepted values are `left`, `right`, and `hidden`.
 
 See [Session titles](docs/session-titles.md) for generation, precedence, configuration, terminal-title sync, Claude Code comparison, and limitations.
+
+## Superpowers
+
+Piñata pins [obra/superpowers](https://github.com/obra/superpowers) via the `@tsubus/pi-superpowers` npm release and loads it as a Pi package. Its bootstrap is injected automatically at session startup and after compaction, and its skills are discovered through Pi's native skill system.
+
+Use `/skill:using-superpowers` to inspect the bootstrap, or invoke other skills such as `/skill:brainstorming`, `/skill:test-driven-development`, `/skill:systematic-debugging`, and `/skill:writing-plans`.
+
+Superpowers' subagent and task-list workflows require companion tools; Piñata does not bundle those tools.
 
 ## Your data
 
