@@ -1,7 +1,6 @@
 # Piñata permission modes
 
-> **Status:** applies to the `fullAuto` default and safe temporary-directory cleanup changes in MR #9.
-> **Scope:** Piñata’s approval behavior, its relationship to Claude Code and Oh My Pi (OMP), and the remaining safety limitations.
+> **Scope:** Piñata’s approval behavior, its relationship to Claude Code and Oh My Pi (OMP), configuration, and the remaining safety limitations. For where configuration files live, see [Configuration](configuration.md).
 
 ## Executive summary
 
@@ -203,7 +202,7 @@ rm -rf /
 
 The policy has two parts:
 
-1. `pi-permissions` resolves deletion targets and treats paths beneath the system/user temporary roots as disposable, while refusing the temporary root itself.
+1. `pi-permissions` resolves deletion targets and treats paths beneath the system/user temporary roots (`/tmp` and `$TMPDIR`, defaulting to `/tmp`) as disposable, while refusing the temporary root itself.
 2. Guardrails allows only narrow `rm` forms targeting `/tmp/...`, rejects parent-directory segments, and does not allow chained commands.
 
 This reduces prompt fatigue for ordinary temporary cleanup without broadly allowing deletion outside the workspace.
@@ -221,7 +220,7 @@ Inspect or change the current mode:
 /permissions:status
 ```
 
-`Shift+Tab` cycles through Piñata’s permission modes.
+`Shift+Tab` cycles through Piñata’s permission modes. Pi’s own thinking-level cycling is normally bound to `Shift+Tab`, so Piñata moves it to `Alt+T` in `pi/keybindings.json`; see [Keybindings](configuration.md#keybindings).
 
 CLI flags are also available:
 
@@ -238,6 +237,7 @@ Piñata’s default policy is stored in:
 
 ```text
 pi/extensions/permissions.json
+pi/extensions/guardrails.json
 ```
 
 The extension loads configuration from:
@@ -247,7 +247,7 @@ The extension loads configuration from:
 <cwd>/.pi/extensions/permissions.json
 ```
 
-Project-local configuration overrides global configuration.
+Project-local configuration overrides global configuration. Both files are seeded from the package once and stay writable, so runtime migrations and your edits survive launches; see [Configuration](configuration.md#state-directory).
 
 Important fields:
 
@@ -264,7 +264,9 @@ Guardrails configuration is stored in:
 pi/extensions/guardrails.json
 ```
 
-Its `permissionGate.allowedPatterns` entries support substring matching or full regular expressions.
+Its `permissionGate.allowedPatterns` entries support substring matching or full regular expressions. Piñata ships one allowance: recursive `rm` of paths beneath `/tmp` that contain no `..` segments and no chained commands.
+
+Plan mode is separate from these modes: the bundled `@narumitw/pi-plan-mode` package provides `/plan`, which blocks mutations and unsafe shell forms during exploration and hands off to implementation after you approve a plan.
 
 ## Safety limitations
 

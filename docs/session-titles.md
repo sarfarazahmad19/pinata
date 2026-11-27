@@ -1,7 +1,6 @@
 # Piñata session titles
 
-> **Status:** applies to the automatic session titles and footer placement added in MR #6.
-> **Scope:** how Piñata names sessions, how titles are generated and stored, how they appear in the footer and terminal title, and the remaining limitations against Claude Code.
+> **Scope:** how Piñata names sessions, how titles are generated and stored, how they appear in the footer and terminal title, and how the behavior compares with Claude Code.
 
 ## Executive summary
 
@@ -15,12 +14,13 @@ Pi 1.6.1 supports a manual session name through `/name` (also `Ctrl+R` in the se
 
 This mirrors Claude Code’s behavior: a session gets an automatically generated AI title, but a user-given name takes precedence.
 
-## What this MR adds
+## What Piñata adds
 
 | Change | Where |
 |---|---|
 | Pin `@oipsanthony/pi-session-title` 0.3.5 in the flake | `nix/npm/extensions/package.json`, `package-lock.json` |
 | Patch the extension to forward the Pi session id | `patches/pi-session-title-session-id.patch`, `nix/packages/pi-packages.nix` |
+| Route title requests through the provider-aware stream for custom APIs | `patches/pi-session-title-provider-stream.patch`, `nix/packages/pi-packages.nix` |
 | Ship title defaults that survive reasoning models | `pi/pi-session-title.json` |
 | Load the extension as a Pi package | `pi/settings.json.template` |
 | Footer session-title placement (`left`/`right`/`hidden`) | `pi/extensions/compact-footer.ts` |
@@ -66,7 +66,7 @@ This matches Claude Code’s order of manual name → AI title → summary → f
 
 ## Footer placement
 
-The footer renders `ping`, permission mode, location, session title, model, context, and token usage on one line. The title position is configurable because terminals differ and long titles crowd the right-hand status group.
+The footer renders peers, permission mode, and location on the left, with the session title, model, context usage, memory status, and token totals on the right. The title position is configurable because terminals differ and long titles crowd the right-hand status group.
 
 | Value | Behavior |
 |---|---|
@@ -93,7 +93,7 @@ Persist it for a project in `.pi/settings.json`:
 }
 ```
 
-Invalid values fall back to `left`. On narrow terminals the footer truncates the left group first and preserves context usage; the session title is dropped before model or context information.
+Invalid values fall back to `left`. On narrow terminals the footer truncates the left group first and preserves context usage; the session title is dropped before model or context information. `/compact-footer` with no arguments toggles the compact footer off and restores Pi's default footer. The full layout is documented in [Configuration](configuration.md#footer).
 
 ## Piñata patch and defaults
 
@@ -101,9 +101,11 @@ Upstream 0.3.5 calls pi-ai's compat `complete()` with auth headers only. It neve
 
 `patches/pi-session-title-session-id.patch` adds `sessionId` to `TitleCompletionContext`, forwards it to the completion options, and passes `ctx.sessionManager.getSessionId()` from the evaluation path. The patch is applied in `postInstall` of `nix/packages/pi-packages.nix`, so it survives npm pins and does not fork Pi.
 
+Title generation also has to work with providers that register custom API ids. `pi-free` re-registers the OpenCode catalog under `opencode-dynamic`; compat `complete()` only knows pi-ai's built-in APIs and throws `No API provider registered for api: opencode-dynamic`. `patches/pi-session-title-provider-stream.patch` makes the extension prefer Pi's provider-aware `ModelRegistry.streamSimple()` when available, so title requests dispatch through the same provider stream as the active session and resolve auth at request time. Compat `complete()` remains the fallback for hosts without a registry.
+
 The upstream default `maxTokens: 40` is also too small for reasoning models: the model spends the whole budget on thinking and returns no text, which registers as a failed title. `pi/pi-session-title.json` raises it to 1024 and keeps `thinkingLevel: "minimal"`.
 
-Both defects are covered by `checks/session-title.test.mts`, which asserts the session id reaches the completion call and that titles are produced.
+These defects are covered by `checks/session-title.test.mts`, which asserts that the session id reaches the completion call, that provider-specific APIs use the registered provider stream instead of compat `complete()`, and that titles are produced.
 
 ## Configuration
 
@@ -179,9 +181,9 @@ Pi has no native “custom title”/“AI title” split. Piñata uses a single 
 - `flake.nix` smoke: asserts `tomorrow-night` remains the default, `pinataFooter.sessionTitlePosition` defaults to `left`, the pinned package is present in generated settings, and `pi-session-title.json` ships `maxTokens >= 512`.
 - `nix flake check` builds the package and runs the smoke test.
 
-## Roadmap
+## Non-goals
 
-This MR deliberately avoids forking Pi. Remaining parity work lives in the extension or upstream:
+Piñata keeps this behavior in the extension and does not fork Pi. Remaining parity work lives in the extension or upstream:
 
 - A native Pi command for renaming (Pi already has `/name`; the extension adds `/session-title`).
 - A prompt-box title, which would require Pi core or a fork.
