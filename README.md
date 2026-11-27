@@ -6,32 +6,9 @@ Piñata brings the Claude Code experience to Pi: the familiar visual language an
 
 No manual installs. No drifting extension versions. No machine-specific paths.
 
-## Why Piñata?
-
-- **Ready to run** — Pi, extensions, theme, keybindings, and configuration are wired together.
-- **Reproducible** — exact versions and locked dependencies produce the same environment everywhere.
-- **Portable** — works on Linux and macOS, standalone or inside a larger Nix flake.
-- **Local-first memory** — SQLite-backed persistent memory without a daemon or native database addon.
-- **Your setup stays yours** — credentials, sessions, and memory remain in writable user state, outside the Nix store.
-
-## Quick start
-
-```bash
-nix develop
-nix run .
-```
-
-Check the bundled Pi version:
-
-```bash
-nix run . -- --version
-```
-
-Launch a specific package explicitly:
-
-```bash
-nix run .#pinata
-```
+<p align="center">
+  <img src="docs/images/pinata-thinking.png" alt="Piñata showing live thinking, tool progress, and compact footer" width="1000">
+</p>
 
 ## What’s inside
 
@@ -44,8 +21,6 @@ nix run .#pinata
 - Custom keybindings, theme preview, and ping utilities
 
 ![Piñata compact footer](docs/images/pinata-footer.png)
-
-![Piñata live thinking and tool progress](docs/images/pinata-thinking.png)
 
 ### Safer automation
 
@@ -75,6 +50,25 @@ Piñata includes `pi-memoria`, a local SQLite memory layer with FTS5 search.
 - Bundled model/provider routing through `pi-free`
 - OpenAI-compatible and local provider support
 - MCP integration through `pi-mcp-adapter`
+
+## Quick start
+
+```bash
+nix develop
+nix run .
+```
+
+Check the bundled Pi version:
+
+```bash
+nix run . -- --version
+```
+
+Launch a specific package explicitly:
+
+```bash
+nix run .#pinata
+```
 
 ## Your data
 
