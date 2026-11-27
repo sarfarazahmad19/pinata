@@ -15,7 +15,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Claude-style dark theme with grouped tool cards, syntax-highlighted output, and diff rendering
 - Compact footer with permission mode, location, model, context, and token usage
 - Live thinking display plus spinner and privacy controls
-- Piñata startup notification and selectable mascot header
+- Piñata startup notification and mascot header
 - Shell guardrails, permission modes, and Shift+Tab mode switching
 - Plan mode for read-only exploration before implementation
 - Local SQLite memory with FTS5 search and past-session recall—no daemon or cloud service
