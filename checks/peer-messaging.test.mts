@@ -150,6 +150,34 @@ test("delivers peer messages as untrusted input and acks only after settle", asy
 
 });
 
+test("a message is not replayed when no settle event arrives", async () => {
+  const peers = await api("/list-peers", { scope: "machine", cwd });
+  const self = peers.data[0];
+  const other = await api("/register", {
+    pid: process.ppid,
+    cwd: "/tmp/other-project",
+    git_root: null,
+    repo_key: null,
+    tty: null,
+    summary: "retry session",
+  });
+  await api("/send-message", {
+    from_id: other.data.id,
+    secret: other.data.secret,
+    to_id: self.id,
+    text: "say this once",
+  });
+
+  const injections = () => sent.filter((message) => JSON.stringify(message).includes("say this once")).length;
+  await waitFor(async () => (injections() > 0 ? true : undefined), "first delivery");
+  assert.equal(injections(), 1);
+
+  // The broker retries a message it has not seen acknowledged. No settle event is
+  // emitted here, so only the idle-time ack flush stops the replay.
+  await sleep(3500);
+  assert.equal(injections(), 1, "a retried message must not be injected twice");
+});
+
 test("check_messages reports when no messages are pending", async () => {
   await sleep(1200);
   const result = await tools.get("check_messages").execute("id", {}, undefined, undefined, ctx);
