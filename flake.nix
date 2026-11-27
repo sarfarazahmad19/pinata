@@ -74,6 +74,7 @@
           wrapper-src = ./nix/pi-wrapper.sh;
           config-dir = ./pi;
           extensions-dir = ./pi/extensions;
+          peers-dir = ./pi/peers;
           themes-dir = ./themes;
         };
       };
@@ -257,6 +258,16 @@
               touch "$out"
             '';
 
+          peer-broker = pkgs.runCommand "pinata-peer-broker"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.PINATA_PEERS_BROKER = "${./pi/peers/broker.mjs}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/peer-broker.test.mts}
+              touch "$out"
+            '';
+
           smoke =
             let
               pi = piPackages.pinata;
@@ -294,6 +305,8 @@
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi/core.ts"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/peer-messaging.ts"
+                test -f "$PI_WDIR_STATE_DIR/agent/peers/broker.mjs"
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataMnemopi.enabled == true and .pinataMnemopi.scope == "project" and .pinataMnemopi.extract == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-memoria") | not)' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null

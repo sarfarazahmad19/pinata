@@ -5,6 +5,7 @@ packages_dir="@PI_PACKAGES_DIR@"
 ui_dir="@PI_UI_DIR@"
 permissions_dir="@PI_PERMISSIONS_DIR@"
 extensions_dir="@PI_EXTENSIONS_DIR@"
+peers_dir="@PEERS_DIR@"
 themes_dir="@PI_THEMES_DIR@"
 config_dir="@PI_CONFIG_DIR@"
 
@@ -72,6 +73,7 @@ copy_config() {
 # Immutable resources are linked into the writable runtime directory. Refresh
 # managed symlinks so package updates also reach existing Piñata state.
 link_resource "$extensions_dir" "$agent_dir/extensions"
+link_resource "$peers_dir" "$agent_dir/peers"
 link_resource "$themes_dir" "$agent_dir/themes"
 
 # Preserve existing credentials, sessions, and trust without copying secrets.
@@ -87,6 +89,9 @@ copy_config "$config_dir/models.json" "$agent_dir/models.json"
 copy_config "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json"
 
 export PI_CODING_AGENT_DIR="$agent_dir"
+export PINATA_PEERS_DIR="$peers_dir"
+export PINATA_PEERS_BROKER="$peers_dir/broker.mjs"
+export PINATA_PEERS_DB="$agent_dir/peers.sqlite"
 export PI_SKIP_VERSION_CHECK=1
 export PI_TELEMETRY=0
 export MNEMOPI_NO_EMBEDDINGS=1
