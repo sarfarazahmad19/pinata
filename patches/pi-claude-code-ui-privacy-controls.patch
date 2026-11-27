@@ -1,7 +1,16 @@
 diff --git a/README.md b/README.md
-index 123edd2..fb14177 100644
+index 123edd2..81a6165 100644
 --- a/README.md
 +++ b/README.md
+@@ -35,7 +35,7 @@ Shell commands that only change files are drawn the same way. `sed -i`, `perl -p
+ 
+ ## Spinner
+ 
+-While a tool runs, the working line names it: `Running npm test…`, `Reading stats.py…`, `Searching for TODO…`, `Waiting for agent: Find edge cases…`. While the model thinks, it shows a playful verb instead. The token count covers everything the model writes for the request, including thinking and tool arguments, and counts up smoothly as text streams in.
++While a tool runs, the working line names it: `Running npm test…`, `Reading stats.py…`, `Searching for TODO…`, `Waiting for agent: Find edge cases…`. While the model thinks, it shows a playful verb instead. The token count covers everything the model writes for the request, including thinking and tool arguments, and counts up smoothly as text streams in, with the current rate after it: `↓ 4.2k tokens · 128 tok/s`. Counts collapse into `k`/`M` units past a thousand, so the line keeps the same width as it climbs.
+ 
+ ![The working line during a run](https://raw.githubusercontent.com/FammasMaz/pi-cc-tools/master/docs/media/spinner.gif)
+ 
 @@ -54,6 +54,8 @@ The choice applies on the next start or after `/reload`, because the model mode
  
  ## Thinking
@@ -256,7 +265,7 @@ index da1c73d..ddc29e3 100644
  			}
  
 diff --git a/extensions/spinner.ts b/extensions/spinner.ts
-index 541d6a2..c992c56 100644
+index 541d6a2..c5f9987 100644
 --- a/extensions/spinner.ts
 +++ b/extensions/spinner.ts
 @@ -25,14 +25,14 @@ let STATUS_DIM = "\x1b[38;2;153;153;153m";
@@ -311,7 +320,40 @@ index 541d6a2..c992c56 100644
  }
  
  /** Format elapsed ms as compact duration: 5s, 1m 23s, 1h 2m 3s */
-@@ -803,6 +810,7 @@ export default function (pi: ExtensionAPI) {
+@@ -542,12 +549,27 @@ function formatDuration(ms: number): string {
+ 	return `${s}s`;
+ }
+ 
+-// One formatter for the process: the working line rebuilds every animation frame, and
+-// Intl.NumberFormat instances are costly to construct.
+-const COUNT_FORMATTER = new Intl.NumberFormat("en-US");
++// The working line rebuilds every animation frame, so this stays pure and allocation-light.
++// Counts collapse into k/M/B units instead of growing a digit per frame:
++// 999 → "999", 4_231 → "4.2k", 128_400 → "128k", 1_400_000 → "1.4M".
++const COUNT_UNITS: Array<[size: number, suffix: string]> = [
++	[1_000_000_000, "B"],
++	[1_000_000, "M"],
++	[1_000, "k"],
++];
+ 
+-function formatCount(value: number): string {
+-	return COUNT_FORMATTER.format(value);
++export function formatCount(value: number): string {
++	if (!Number.isFinite(value)) return "0";
++	const count = Math.max(0, Math.round(value));
++	const unit = COUNT_UNITS.find(([size]) => count >= size);
++	if (!unit) return String(count);
++	const [size, suffix] = unit;
++	const scaled = count / size;
++	// One decimal below ten units (4.2k), whole units above (128k).
++	const rounded = scaled < 10 ? Math.round(scaled * 10) / 10 : Math.round(scaled);
++	// 999_600 rounds past its unit; render it as the next one instead of "1000k".
++	if (rounded >= 1000) return formatCount(size * 1000);
++	return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}${suffix}`;
+ }
+ 
+ /** Characters the model produced in one content block: text, thinking, or tool-call arguments. */
+@@ -803,6 +825,7 @@ export default function (pi: ExtensionAPI) {
  	let refreshTimer: ReturnType<typeof setTimeout> | null = null;
  	// What the working line shows; eases toward outputTokenCount() (see easeTokenCount).
  	let shownTokens = 0;
@@ -319,7 +361,7 @@ index 541d6a2..c992c56 100644
  	let tokenFrameTimer: ReturnType<typeof setTimeout> | null = null;
  	let completionTimer: ReturnType<typeof setTimeout> | null = null;
  	let thoughtStatusTimer: ReturnType<typeof setTimeout> | null = null;
-@@ -839,19 +847,22 @@ export default function (pi: ExtensionAPI) {
+@@ -839,19 +862,22 @@ export default function (pi: ExtensionAPI) {
  	function buildWorkingMessage(): string {
  		const elapsed = Date.now() - (agentStartTime || turnStartTime);
  		const tokenCount = shownTokens;
@@ -347,7 +389,7 @@ index 541d6a2..c992c56 100644
  			statusParts.push(formatDuration(elapsed));
  		}
  
-@@ -894,6 +905,7 @@ export default function (pi: ExtensionAPI) {
+@@ -894,6 +920,7 @@ export default function (pi: ExtensionAPI) {
  	function resetShownTokens(): void {
  		stopTokenAnimation();
  		shownTokens = 0;
@@ -355,7 +397,7 @@ index 541d6a2..c992c56 100644
  	}
  
  	function stopTokenAnimation(): void {
-@@ -905,7 +917,8 @@ export default function (pi: ExtensionAPI) {
+@@ -905,7 +932,8 @@ export default function (pi: ExtensionAPI) {
  
  	/** Count the shown tokens toward the real total, one frame at a time, while they differ. */
  	function animateTokens(): void {
@@ -365,7 +407,7 @@ index 541d6a2..c992c56 100644
  		const scheduledAt = Date.now();
  		tokenFrameTimer = setTimeout(() => {
  			tokenFrameTimer = null;
-@@ -950,12 +963,14 @@ export default function (pi: ExtensionAPI) {
+@@ -950,12 +978,14 @@ export default function (pi: ExtensionAPI) {
  
  	function getWorkingMessageIntervalMs(): number {
  		const elapsed = Date.now() - (agentStartTime || turnStartTime);
@@ -471,6 +513,53 @@ index 0000000..d2d34bc
 +	assert.match(plain(), /\d+s/);
 +	await fire("tool_execution_end", { toolCallId: "t1" });
 +});
+diff --git a/scripts/spinner-tokens.test.mts b/scripts/spinner-tokens.test.mts
+index 8d54300..79ca09c 100644
+--- a/scripts/spinner-tokens.test.mts
++++ b/scripts/spinner-tokens.test.mts
+@@ -21,7 +21,7 @@ process.env.PI_CODING_AGENT_DIR = agentDir;
+ mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_800_000_000_000 });
+ 
+ const themeModule = await import("../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js");
+-const { easeTokenCount } = await import("../extensions/spinner.ts");
++const { easeTokenCount, formatCount } = await import("../extensions/spinner.ts");
+ themeModule.initTheme("dark", false);
+ const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
+ (await import("../extensions/spinner.ts")).default({
+@@ -46,9 +46,11 @@ async function fire(event: string, payload: unknown = {}) {
+ 	for (const handler of handlers.get(event) ?? []) await handler(payload, ctx);
+ }
+ const update = (assistantMessageEvent: unknown) => fire("message_update", { assistantMessageEvent });
++// The count collapses into 4.2k / 1.4M units, so undo the suffix to compare with real counts.
++const COUNT_SCALES: Record<string, number> = { "": 1, k: 1_000, M: 1_000_000, B: 1_000_000_000 };
+ function readCount(): number | undefined {
+-	const match = /↓ ([\d,]+) tokens/.exec(working.replace(/\x1b\[[0-9;]*m/g, ""));
+-	return match ? Number(match[1].replaceAll(",", "")) : undefined;
++	const match = /↓ ([\d.]+)([kMB]?) tokens/.exec(working.replace(/\x1b\[[0-9;]*m/g, ""));
++	return match ? Math.round(Number(match[1]) * (COUNT_SCALES[match[2]] ?? 1)) : undefined;
+ }
+ // The count the line settles on: let the counter finish easing, then force a redraw the way a
+ // status change does.
+@@ -130,6 +132,19 @@ test("the counter counts up to a new total instead of jumping there", async () =
+ 	await fire("turn_end");
+ });
+ 
++test("the count collapses into k/M units instead of growing a digit every frame", () => {
++	assert.equal(formatCount(0), "0");
++	assert.equal(formatCount(999), "999");
++	assert.equal(formatCount(1_000), "1k");
++	assert.equal(formatCount(4_231), "4.2k");
++	assert.equal(formatCount(9_999), "10k", "one decimal, no trailing .0");
++	assert.equal(formatCount(12_345), "12k", "whole units once past ten");
++	assert.equal(formatCount(128_400), "128k");
++	assert.equal(formatCount(999_600), "1M", "rounding up crosses into the next unit");
++	assert.equal(formatCount(1_400_000), "1.4M");
++	assert.equal(formatCount(Number.NaN), "0");
++});
++
+ test("easing: large gaps move fast, small ones by at least a token, never past the target", () => {
+ 	assert.equal(easeTokenCount(0, 1_000, 50), 283, "28% of the gap in one 50 ms frame");
+ 	assert.equal(easeTokenCount(997, 1_000, 50), 998, "at least one token per frame");
 diff --git a/scripts/thinking-off.test.mts b/scripts/thinking-off.test.mts
 new file mode 100644
 index 0000000..f360756
