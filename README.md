@@ -6,10 +6,6 @@ Piñata brings the Claude Code experience to Pi: the familiar visual language an
 
 No manual installs. No drifting extension versions. No machine-specific paths.
 
-<p align="center">
-  <img src="docs/images/pinata-demo.png" alt="Piñata running Pi with startup help, tool cards, and compact footer" width="1000">
-</p>
-
 ## Why Piñata?
 
 - **Ready to run** — Pi, extensions, theme, keybindings, and configuration are wired together.
