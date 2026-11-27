@@ -222,6 +222,8 @@ Inspect or change the current mode:
 
 `Shift+Tab` cycles through Piñata’s permission modes. Pi’s own thinking-level cycling is normally bound to `Shift+Tab`, so Piñata moves it to `Alt+T` in `pi/keybindings.json`; see [Keybindings](configuration.md#keybindings).
 
+Changing the mode with `/permissions` or `Shift+Tab` is remembered: the extension writes the new mode back to the config file that owns the effective value, so the next launch starts in the same mode. See [Persisting a mode](#persisting-a-mode).
+
 CLI flags are also available:
 
 ```bash
@@ -229,7 +231,7 @@ pinata --permission-mode fullAuto
 pinata --dangerously-skip-permissions
 ```
 
-The latter selects `bypassPermissions`.
+The latter selects `bypassPermissions`. Unlike `/permissions` and `Shift+Tab`, an explicit flag describes one run, so it never rewrites the saved default.
 
 ## Configuration
 
@@ -254,6 +256,7 @@ Important fields:
 | Field | Purpose |
 |---|---|
 | `mode` | Default Piñata permission mode |
+| `persistMode` | Remember `/permissions` and `Shift+Tab` changes in the config file (default `true`) |
 | `dangerousPatterns` | Commands requiring confirmation in `fullAuto` |
 | `catastrophicPatterns` | Commands blocked in every mode |
 | `protectedPaths` | Paths where writes/edits are always blocked |
@@ -267,6 +270,17 @@ pi/extensions/guardrails.json
 Its `permissionGate.allowedPatterns` entries support substring matching or full regular expressions. Piñata ships one allowance: recursive `rm` of paths beneath `/tmp` that contain no `..` segments and no chained commands.
 
 Plan mode is separate from these modes: the bundled `@narumitw/pi-plan-mode` package provides `/plan`, which blocks mutations and unsafe shell forms during exploration and hands off to implementation after you approve a plan.
+
+### Persisting a mode
+
+`pi-permissions` keeps the active mode in memory, so a change would otherwise last only for the current session. Piñata patches the extension so a change through `/permissions` or `Shift+Tab` is written back to the config file that owns the effective mode:
+
+- The project-local file (`.pi/extensions/permissions.json`) is updated when it defines `mode`, because its value wins.
+- Otherwise the global file (`<agent-dir>/extensions/permissions.json`) is updated.
+
+The write is atomic, keeps other keys (`protectedPaths`, patterns) intact, and leaves the file with `0600` permissions. `/permissions:status` prints which file holds the saved default.
+
+Set `"persistMode": false` to keep mode changes session-scoped. `--permission-mode` and `--dangerously-skip-permissions` leave the saved default alone for that run. Note that persisting survives every mode, including `bypassPermissions`; use the CLI flag when you want a bypassed run without making it the default.
 
 ## Safety limitations
 

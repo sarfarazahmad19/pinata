@@ -1,0 +1,167 @@
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -24,10 +24,16 @@
+  * Configuration:
+  *   ~/.pi/agent/extensions/permissions.json (global)
+  *   .pi/extensions/permissions.json (project-local, overrides global)
++ *
++ * Mode changes made with /permissions or Shift+Tab are written back to the
++ * config file that owns the effective value, so the next launch starts in the
++ * same mode. Set "persistMode": false to keep mode changes session-scoped.
++ * --permission-mode / --dangerously-skip-permissions never persist: an explicit
++ * flag describes one run, not a new default.
+  */
+ 
+ import type { ExtensionAPI } from "@mariozechner/pi-coding-agent";
+-import { readFile } from "node:fs/promises";
++import { readFile, rename, writeFile } from "node:fs/promises";
+ import { resolve, sep } from "node:path";
+ import { homedir } from "node:os";
+ 
+@@ -42,6 +48,7 @@
+ 
+ interface PermissionsConfig {
+   mode?: PermissionMode;
++  persistMode?: boolean;      // Remember mode changes across launches
+   dangerousPatterns?: { pattern: string; description: string }[];
+   catastrophicPatterns?: { pattern: string; description: string }[];
+   protectedPaths?: string[];
+@@ -161,10 +168,22 @@
+ 
+ // --- Config loading ---
+ 
+-async function loadConfig(): Promise<PermissionsConfig> {
++/**
++ * File a mode change is written to. Set by loadConfig() to whichever file owns
++ * the effective value: a project-local "mode" wins, so updates belong there.
++ */
++let modeConfigPath = "";
++
++function configPaths(): { globalPath: string; localPath: string } {
+   const agentDir = process.env.PI_CODING_AGENT_DIR || resolve(homedir(), ".pi/agent");
+-  const globalPath = resolve(agentDir, "extensions/permissions.json");
+-  const localPath = resolve(process.cwd(), ".pi/extensions/permissions.json");
++  return {
++    globalPath: resolve(agentDir, "extensions/permissions.json"),
++    localPath: resolve(process.cwd(), ".pi/extensions/permissions.json"),
++  };
++}
++
++async function loadConfig(): Promise<PermissionsConfig> {
++  const { globalPath, localPath } = configPaths();
+ 
+   let global: PermissionsConfig = {};
+   let local: PermissionsConfig = {};
+@@ -172,8 +191,11 @@
+   try { global = JSON.parse(await readFile(globalPath, "utf-8")); } catch {}
+   try { local = JSON.parse(await readFile(localPath, "utf-8")); } catch {}
+ 
++  modeConfigPath = local.mode !== undefined ? localPath : globalPath;
++
+   return {
+     mode: local.mode ?? global.mode ?? "acceptEdits",
++    persistMode: local.persistMode ?? global.persistMode ?? true,
+     dangerousPatterns: local.dangerousPatterns ?? global.dangerousPatterns ?? DEFAULT_DANGEROUS,
+     catastrophicPatterns: local.catastrophicPatterns ?? global.catastrophicPatterns ?? DEFAULT_CATASTROPHIC,
+     protectedPaths: local.protectedPaths ?? global.protectedPaths ?? DEFAULT_PROTECTED_PATHS,
+@@ -205,24 +227,63 @@
+     p.startsWith("~/") ? resolve(home, p.slice(2)) : resolve(p)
+   );
+   const sessionAllow: SessionAllow = { tools: new Set(), commands: new Set() };
++  /** A CLI flag chose this run's mode; the configured default stays untouched. */
++  let modeFromCli = false;
+ 
+   // Reset session allows on new session, apply CLI flags
+   pi.on("session_start", async () => {
+     sessionAllow.tools.clear();
+     sessionAllow.commands.clear();
++    modeFromCli = false;
+ 
+     // CLI flags override config (Claude Code compatible)
+     if (pi.getFlag("dangerously-skip-permissions") === true) {
+       mode = "bypassPermissions";
++      modeFromCli = true;
+     } else {
+       const permMode = pi.getFlag("permission-mode");
+       if (permMode && typeof permMode === "string") {
+         const found = MODES.find((m) => m.id === permMode);
+-        if (found) mode = found.id;
++        if (found) {
++          mode = found.id;
++          modeFromCli = true;
++        }
+       }
+     }
+   });
+ 
++  // --- Mode persistence ---
++
++  /**
++   * Remember a mode change so the next launch starts in the same mode. The mode
++   * itself lives only in memory, so without this every session falls back to the
++   * configured default.
++   */
++  async function persistMode(next: PermissionMode, ctx: { hasUI: boolean; ui: { notify: (message: string, level?: "info" | "warning" | "error") => void } }) {
++    if (config.persistMode === false || modeFromCli) return;
++
++    try {
++      let stored: Record<string, unknown> = {};
++      try {
++        const parsed = JSON.parse(await readFile(modeConfigPath, "utf-8"));
++        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) stored = parsed;
++      } catch {}
++
++      // Other settings (patterns, protected paths) are preserved verbatim.
++      if (stored.mode === next) return;
++      stored.mode = next;
++
++      // Write through a temp file so a concurrent reader never sees a partial file.
++      const tmp = `${modeConfigPath}.${process.pid}.tmp`;
++      await writeFile(tmp, `${JSON.stringify(stored, null, 2)}\n`, { mode: 0o600 });
++      await rename(tmp, modeConfigPath);
++    } catch (error) {
++      if (!ctx.hasUI) return;
++      const reason = error instanceof Error ? error.message : String(error);
++      ctx.ui.notify(`Could not save permission mode to ${modeConfigPath}: ${reason}`, "warning");
++    }
++  }
++
+   // --- Permission gate ---
+ 
+   pi.on("tool_call", async (event, ctx) => {
+@@ -362,6 +423,7 @@
+         sessionAllow.commands.clear();
+         updateStatus(ctx);
+         ctx.ui.notify(`Permission mode: ${found.label}`, "info");
++        await persistMode(found.id, ctx);
+         return;
+       }
+ 
+@@ -382,6 +444,7 @@
+         sessionAllow.commands.clear();
+         updateStatus(ctx);
+         ctx.ui.notify(`Permission mode: ${MODES[idx]!.label}`, "info");
++        await persistMode(MODES[idx]!.id, ctx);
+       }
+     },
+   });
+@@ -396,7 +459,10 @@
+       const sessionCmds = sessionAllow.commands.size > 0
+         ? `\nSession-approved commands: ${sessionAllow.commands.size}`
+         : "";
+-      ctx.ui.notify(`Mode: ${m.label} (${m.id})\n${m.description}${sessionTools}${sessionCmds}`, "info");
++      const saved = config.persistMode === false
++        ? "not saved (persistMode is off)"
++        : modeConfigPath || "unknown";
++      ctx.ui.notify(`Mode: ${m.label} (${m.id})\n${m.description}${sessionTools}${sessionCmds}\nDefault saved in: ${saved}`, "info");
+     },
+   });
+ 
+@@ -412,6 +478,7 @@
+       sessionAllow.commands.clear();
+       updateStatus(ctx);
+       ctx.ui.notify(`Permission mode: ${next.label}`, "info");
++      await persistMode(next.id, ctx);
+     },
+   });
+ }

@@ -60,6 +60,7 @@
             ./patches/pi-permissions-agent-dir.patch
             ./patches/pi-permissions-status-arrows.patch
             ./patches/pi-permissions-safe-tmp.patch
+            ./patches/pi-permissions-persist-mode.patch
           ];
         };
         mnemopi = pkgs.callPackage ./nix/packages/mnemopi.nix {
@@ -342,6 +343,16 @@
             }
             ''
               node --experimental-strip-types --test ${./checks/permissions-tmp.test.mts}
+              touch "$out"
+            '';
+
+          permissions-persist = pkgs.runCommand "pinata-permissions-persist"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.PERMISSIONS_EXTENSION = "${piPackages.pi-permissions}/extensions/index.ts";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/permissions-persist.test.mts}
               touch "$out"
             '';
 

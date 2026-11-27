@@ -21,7 +21,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Permission modes for Pi with local Shift+Tab and agent-directory support";
+    description = "Permission modes for Pi with local Shift+Tab, agent-directory support, and a remembered default mode";
     homepage = "https://github.com/rHedBull/pi-permissions";
     license = lib.licenses.mit;
   };
