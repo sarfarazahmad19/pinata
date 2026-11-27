@@ -1,63 +1,102 @@
 /**
- * Theme Preview Extension
+ * Theme selection and preview.
  *
- * Browse, preview, and apply themes with live preview in the TUI.
- *
- * Usage: /theme-preview [name]
+ * /theme [name]         Select and apply a theme immediately.
+ * /theme-preview [name] Preview a theme, then keep it or restore the previous one.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-export default function (pi: ExtensionAPI) {
-  pi.registerCommand("theme-preview", {
-    description: "Preview and apply themes",
+type ThemeInfo = { name: string; path?: string };
 
-    handler: async (args: string, ctx: ExtensionContext) => {
-      try {
-        const themes = ctx.ui.getAllThemes();
+let availableThemeNames: string[] = [];
 
-        if (!themes || themes.length === 0) {
-          ctx.ui.notify("No themes found", "error");
-          return;
-        }
+function themeNames(ctx: ExtensionContext): string[] {
+  const themes = ctx.ui.getAllThemes() as ThemeInfo[] | undefined;
+  return (themes ?? [])
+    .map((theme) => theme?.name)
+    .filter((name): name is string => typeof name === "string" && name.length > 0);
+}
 
-        const themeNames = themes.map((t) => t.name);
+function currentThemeName(ctx: ExtensionContext): string | undefined {
+  const name = ctx.ui.theme?.name;
+  return typeof name === "string" ? name : undefined;
+}
 
-        // Determine which theme to preview
-        let selected: string | undefined;
-        const trimmed = args.trim();
+function applyTheme(ctx: ExtensionContext, name: string): boolean {
+  const result = ctx.ui.setTheme(name);
+  if (!result?.success) {
+    ctx.ui.notify(`Could not apply theme "${name}": ${result?.error ?? "unknown error"}`, "error");
+    return false;
+  }
+  return true;
+}
 
-        if (trimmed) {
-          selected = themeNames.find((n) => n === trimmed);
-          if (!selected) {
-            ctx.ui.notify(`Theme "${trimmed}" not found`, "error");
-            return;
-          }
-        } else {
-          selected = await ctx.ui.select("🎨 Select a theme:", themeNames);
-          if (!selected) return;
-        }
-
-        // Apply it
-        ctx.ui.notify(`🎨 Previewing: ${selected}`, "info");
-        const result = ctx.ui.setTheme(selected);
-
-        if (!result || !result.success) {
-          ctx.ui.notify(`Failed: ${result?.error ?? "unknown error"}`, "error");
-          return;
-        }
-
-        // Ask to keep
-        const keep = await ctx.ui.confirm(`Theme: ${selected}`, "Keep it?");
-        if (!keep) {
-          ctx.ui.setTheme("dark");
-          ctx.ui.notify("Reverted to dark", "info");
-        } else {
-          ctx.ui.notify(`✅ Theme saved: ${selected}`, "success");
-        }
-      } catch (err) {
-        ctx.ui.notify(`Error: ${err}`, "error");
+function registerThemeCommand(pi: ExtensionAPI, command: "theme" | "theme-preview", preview: boolean): void {
+  pi.registerCommand(command, {
+    description: preview ? "Preview a theme and choose whether to keep it" : "Select and apply a Pi theme",
+    getArgumentCompletions(prefix: string) {
+      return availableThemeNames
+        .filter((name) => name.startsWith(prefix))
+        .map((name) => ({
+          value: name,
+          label: name,
+          description: preview ? `Preview ${name}` : `Apply ${name}`,
+        }));
+    },
+    async handler(args: string, ctx: ExtensionContext) {
+      if (!ctx.hasUI) {
+        ctx.ui.notify(`/${command} requires an interactive UI`, "error");
+        return;
       }
+
+      const names = themeNames(ctx);
+      availableThemeNames = names;
+      if (names.length === 0) {
+        ctx.ui.notify("No themes found", "error");
+        return;
+      }
+
+      const requested = args.trim();
+      let selected = requested;
+      if (!selected) {
+        const current = currentThemeName(ctx);
+        const choices = names.map((name) => `${name}${name === current ? " (current)" : ""}`);
+        const choice = await ctx.ui.select("Select a theme", choices);
+        if (!choice) return;
+        selected = choice.replace(/ \(current\)$/, "");
+      }
+
+      if (!names.includes(selected)) {
+        ctx.ui.notify(`Theme "${selected}" not found. Available: ${names.join(", ")}`, "error");
+        return;
+      }
+
+      const previous = currentThemeName(ctx);
+      if (!applyTheme(ctx, selected)) return;
+
+      if (!preview) {
+        ctx.ui.notify(`Theme: ${selected}`, "success");
+        return;
+      }
+
+      ctx.ui.notify(`Previewing: ${selected}`, "info");
+      const keep = await ctx.ui.confirm(`Theme: ${selected}`, "Keep it?");
+      if (keep) {
+        ctx.ui.notify(`Theme saved: ${selected}`, "success");
+        return;
+      }
+
+      if (previous && previous !== selected) applyTheme(ctx, previous);
+      ctx.ui.notify(previous ? `Reverted to ${previous}` : "Theme preview closed", "info");
     },
   });
+}
+
+export default function (pi: ExtensionAPI) {
+  pi.on("session_start", (_event, ctx) => {
+    availableThemeNames = themeNames(ctx);
+  });
+  registerThemeCommand(pi, "theme", false);
+  registerThemeCommand(pi, "theme-preview", true);
 }

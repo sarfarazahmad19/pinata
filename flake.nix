@@ -47,6 +47,7 @@
               pi-ui-patches = [
                 ./patches/pi-claude-code-ui-privacy-controls.patch
                 ./patches/pi-claude-code-ui-lock-integrity.patch
+                ./patches/pi-claude-code-ui-claude-parity.patch
               ];
             };
           in
@@ -154,6 +155,38 @@
             touch "$out"
           '';
 
+          claude-code-theme = pkgs.runCommand "pinata-claude-code-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
+            jq -e '
+              .vars.permission == "#B1B9F9" and
+              .vars.monokaiText == "#F8F8F2" and
+              .vars.monokaiComment == "#75715E" and
+              .vars.monokaiKeyword == "#F92672" and
+              .vars.monokaiFunction == "#A6E22E" and
+              .vars.monokaiString == "#E6DB74" and
+              .vars.monokaiNumber == "#BE84FF" and
+              .vars.diffGreenBg == "#225C2B" and
+              .vars.diffGreen == "#38A660" and
+              .vars.diffRedBg == "#7A2936" and
+              .vars.diffRed == "#B3596B" and
+              .colors.mdCode == "permission" and
+              .colors.customMessageLabel == "permission" and
+              .colors.mdHeading == "text" and
+              .colors.mdCodeBlock == "monokaiText" and
+              .colors.mdListBullet == "text" and
+              .colors.searchMatchBg == "selected" and
+              .colors.syntaxComment == "monokaiComment" and
+              .colors.syntaxKeyword == "monokaiKeyword" and
+              .colors.syntaxFunction == "monokaiFunction" and
+              .colors.syntaxVariable == "monokaiText" and
+              .colors.syntaxString == "monokaiString" and
+              .colors.syntaxNumber == "monokaiNumber" and
+              .colors.syntaxType == "monokaiFunction" and
+              .colors.syntaxOperator == "monokaiKeyword" and
+              .colors.syntaxPunctuation == "monokaiText"
+            ' ${./themes/claude-code-dark.json} > /dev/null
+            touch "$out"
+          '';
+
           portable-config = pkgs.runCommand "pinata-portable-config" { } ''
             if grep -R -n -E '/(home|datadrive)/user|@[A-Z_]+@.*(unresolved)' ${./pi}; then
               echo "Machine-specific path or unresolved template found" >&2
@@ -169,6 +202,16 @@
             }
             ''
               node --experimental-strip-types --test ${./checks/startup-message.test.mts}
+              touch "$out"
+            '';
+
+          theme-preview = pkgs.runCommand "pinata-theme-preview"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.THEME_PREVIEW_EXTENSION = "${./pi/extensions/theme-preview.ts}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/theme-preview.test.mts}
               touch "$out"
             '';
 

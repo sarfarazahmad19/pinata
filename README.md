@@ -20,7 +20,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Plan mode for read-only exploration before implementation
 - Local SQLite memory with FTS5 search and past-session recall—no daemon or cloud service
 - Flexible provider routing, OpenAI-compatible/local providers, and MCP support
-- Custom keybindings, theme preview, and lightweight diagnostics
+- Custom keybindings, `/theme` selection, `/theme-preview`, and lightweight diagnostics
 
 ## Quick start
 

@@ -1,0 +1,334 @@
+diff --git a/extensions/index.ts b/extensions/index.ts
+index ddc29e3..8d57a8f 100644
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -87,6 +87,8 @@ import { detectBashFileEdit, type BashFileEdit } from "./bash-file-edit";
+ import { getUserSettingsPath } from "./settings-path";
+ import {
+ 	blendForContrast,
++	claudeCodeDiffPalette,
++	claudeCodeUserLabelRgb,
+ 	mixRgb as mixThemeRgb,
+ 	rgbBgAnsi,
+ 	rgbFgAnsi,
+@@ -3554,7 +3556,10 @@ function userMessageBandAnsi(): string {
+ }
+ 
+ function markUserPromptLine(line: string, copyMarked = false): string {
+-	const mark = `${chromeAnsi(getGlobalPiTheme(), "outline")}${USER_PROMPT_MARK}\x1b[39m`;
++	const theme = getGlobalPiTheme();
++	const label = claudeCodeUserLabelRgb(theme);
++	const markerColor = label ? rgbFgAnsi(theme, label) : chromeAnsi(theme, "outline");
++	const mark = `${markerColor}${USER_PROMPT_MARK}\x1b[39m`;
+ 	return line.replace(/^((?:\x1b\[[0-9;]*m)*) {3}/, (_match, esc: string) => (
+ 		copyMarked ? `${esc}${copySkip(` ${mark} `)}` : `${esc} ${mark} `
+ 	));
+@@ -5666,6 +5671,19 @@ function diffSurfaceRgb(theme: any): Rgb | null {
+  * versions without concrete theme colors.
+  */
+ function deriveDiffPaletteFromThemeColors(theme: any): boolean {
++	const claude = claudeCodeDiffPalette(theme);
++	if (claude) {
++		FG_ADD = rgbFgAnsi(theme, claude.addedWord);
++		FG_DEL = rgbFgAnsi(theme, claude.removedWord);
++		BG_ADD = rgbBgAnsi(theme, claude.added);
++		BG_DEL = rgbBgAnsi(theme, claude.removed);
++		BG_ADD_W = rgbBgAnsi(theme, claude.addedWord);
++		BG_DEL_W = rgbBgAnsi(theme, claude.removedWord);
++		BG_GUTTER_ADD = rgbBgAnsi(theme, claude.added);
++		BG_GUTTER_DEL = rgbBgAnsi(theme, claude.removed);
++		return true;
++	}
++
+ 	const add = themeTokenRgb(theme, "toolDiffAdded");
+ 	const del = themeTokenRgb(theme, "toolDiffRemoved");
+ 	const surface = diffSurfaceRgb(theme);
+diff --git a/extensions/spinner.ts b/extensions/spinner.ts
+index c992c56..f4fb7b5 100644
+--- a/extensions/spinner.ts
++++ b/extensions/spinner.ts
+@@ -7,6 +7,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+ import { Loader } from "@earendil-works/pi-tui";
+ 
+ import { getUserSettingsPath } from "./settings-path";
++import { claudeCodeSpinnerRgb, rgbFgAnsi } from "./theme-colors";
+ 
+ // ---------------------------------------------------------------------------
+ // Patch built-in Loader with Claude/OpenBrawd-style glyphs.
+@@ -22,6 +23,7 @@ const RESET = "\x1b[0m";
+ // below re-derives them from the active pi theme each tick.
+ let CLAUDE_ORANGE = "\x1b[38;2;215;119;87m";
+ let STATUS_DIM = "\x1b[38;2;153;153;153m";
++let ACTIVE_THEME: any = null;
+ 
+ // Short TTL so /cc-spinner changes are picked up within ~1s without
+ // re-reading the file on every spinner tick (~170ms).
+@@ -98,6 +100,7 @@ function resolveThemeColor(theme: any, key: string, fallbackKey: string): string
+ 
+ function applyThemeColors(theme: any): void {
+ 	const { adaptive, verbColor, statusColor } = readSpinnerSettings();
++	ACTIVE_THEME = adaptive ? theme : null;
+ 
+ 	// Respond to runtime toggles (themeAdaptive or spinner color key changes)
+ 	// without restarting pi.
+@@ -161,11 +164,16 @@ function stopLoaderIfUiStopped(loader: any): boolean {
+ 
+ (Loader.prototype as any).updateDisplay = function patchedUpdateDisplay() {
+ 	if (stopLoaderIfUiStopped(this)) return;
+-	const frame = OB_FRAMES[this.currentFrame % OB_FRAMES.length];
++	const frameIndex = this.currentFrame % OB_FRAMES.length;
++	const frame = OB_FRAMES[frameIndex];
+ 	const message = typeof this.message === "string" && RAW_ANSI_RE.test(this.message)
+ 		? this.message
+ 		: this.messageColorFn(this.message);
+-	const nextText = `${this.spinnerColorFn(frame)} ${message}`;
++	const phase = OB_FRAMES.length > 1 ? frameIndex / (OB_FRAMES.length - 1) : 0;
++	const shimmer = 0.5 - 0.5 * Math.cos(phase * Math.PI * 2);
++	const spinnerRgb = claudeCodeSpinnerRgb(ACTIVE_THEME, shimmer);
++	const frameColor = spinnerRgb ? rgbFgAnsi(ACTIVE_THEME, spinnerRgb) : this.spinnerColorFn(frame);
++	const nextText = `${frameColor} ${message}`;
+ 	if ((this as any)[LOADER_LAST_TEXT] === nextText) return;
+ 	(this as any)[LOADER_LAST_TEXT] = nextText;
+ 	this.setText(nextText);
+diff --git a/extensions/theme-colors.ts b/extensions/theme-colors.ts
+index cd62ae8..b359150 100644
+--- a/extensions/theme-colors.ts
++++ b/extensions/theme-colors.ts
+@@ -154,11 +154,46 @@ export function rgbBgAnsi(theme: any, c: Rgb): string {
+ 	return `\x1b[48;2;${Math.round(c.r)};${Math.round(c.g)};${Math.round(c.b)}m`;
+ }
+ 
++/** Claude Code's dark profile name, used for roles Pi's theme schema cannot express. */
++const CLAUDE_CODE_DARK_THEME = "claude-code-dark";
++
++export function isClaudeCodeDarkTheme(theme: any): boolean {
++	return theme?.name === CLAUDE_CODE_DARK_THEME;
++}
++
++/** Claude Code's explicit line/word diff backgrounds, read from the active theme when available. */
++export function claudeCodeDiffPalette(theme: any): {
++	added: Rgb;
++	addedWord: Rgb;
++	removed: Rgb;
++	removedWord: Rgb;
++} | null {
++	if (!isClaudeCodeDarkTheme(theme)) return null;
++	return {
++		added: themeTokenRgb(theme, "toolSuccessBg") ?? { r: 34, g: 92, b: 43 },
++		addedWord: themeTokenRgb(theme, "toolDiffAdded") ?? { r: 56, g: 166, b: 96 },
++		removed: themeTokenRgb(theme, "toolErrorBg") ?? { r: 122, g: 41, b: 54 },
++		removedWord: themeTokenRgb(theme, "toolDiffRemoved") ?? { r: 179, g: 89, b: 107 },
++	};
++}
++
++/** Claude Code's brief "You" label / prompt-marker blue. */
++export function claudeCodeUserLabelRgb(theme: any): Rgb | null {
++	return isClaudeCodeDarkTheme(theme) ? { r: 122, g: 180, b: 232 } : null;
++}
++
++/** Claude Code's system spinner base/shimmer, mixed by `shimmer` in the range 0..1. */
++export function claudeCodeSpinnerRgb(theme: any, shimmer: number): Rgb | null {
++	if (!isClaudeCodeDarkTheme(theme)) return null;
++	const amount = Math.max(0, Math.min(1, shimmer));
++	return mixRgb({ r: 147, g: 165, b: 255 }, { r: 177, g: 195, b: 255 }, amount);
++}
++
+ // ---------------------------------------------------------------------------
+ // Shiki theme from the pi theme's syntax colors, so diff previews highlight
+-// code the same way pi highlights Markdown code blocks. The scope mapping
+-// mirrors pi's own highlight.js mapping (keyword, type, number, string,
+-// comment, function, variable, operator, punctuation).
++// code the same way pi highlights Markdown code blocks. Claude Code's dark
++// profile gets the exact Monokai Extended scopes; other themes keep Pi's
++// coarser token mapping.
+ // ---------------------------------------------------------------------------
+ 
+ export interface ShikiThemeRegistration {
+@@ -193,8 +228,71 @@ const SHIKI_SCOPES: Array<[token: string, scopes: string[], fontStyle?: string]>
+ 	["toolDiffRemoved", ["markup.deleted"]],
+ ];
+ 
++const MONOKAI_EXTENDED = {
++	text: "#F8F8F2",
++	comment: "#75715E",
++	keyword: "#F92672",
++	storage: "#66D9EF",
++	function: "#A6E22E",
++	string: "#E6DB74",
++	number: "#BE84FF",
++	parameter: "#FD971F",
++	permission: "#B1B9F9",
++	userLabel: "#7AB4E8",
++	added: "#38A660",
++	removed: "#B3596B",
++} as const;
++
++function claudeCodeDarkShikiSettings(fg: string, bg: string): ShikiThemeRegistration["settings"] {
++	return [
++		{ settings: { foreground: fg, background: bg } },
++		{ scope: ["comment", "punctuation.definition.comment", "string.comment"], settings: { foreground: MONOKAI_EXTENDED.comment } },
++		{ scope: ["keyword", "keyword.control", "keyword.operator", "keyword.operator.assignment", "keyword.operator.arithmetic", "keyword.operator.logical", "keyword.operator.comparison"], settings: { foreground: MONOKAI_EXTENDED.keyword } },
++		{ scope: ["storage", "storage.type", "storage.modifier", "storage.type.primitive", "storage.type.built-in"], settings: { foreground: MONOKAI_EXTENDED.storage } },
++		{ scope: ["string", "string.quoted", "string.template", "string.regexp"], settings: { foreground: MONOKAI_EXTENDED.string } },
++		{ scope: ["constant.numeric", "constant.language", "constant.character", "constant.other", "support.constant"], settings: { foreground: MONOKAI_EXTENDED.number } },
++		{ scope: ["entity.name.function", "support.function", "meta.function-call.generic", "variable.function", "entity.name.type", "entity.name.class", "entity.name.namespace", "entity.other.inherited-class", "support.type", "support.class"], settings: { foreground: MONOKAI_EXTENDED.function } },
++		{ scope: ["variable.parameter"], settings: { foreground: MONOKAI_EXTENDED.parameter } },
++		{ scope: ["variable", "variable.other", "entity.other.attribute-name", "meta.object-literal.key", "punctuation", "meta.brace", "meta.delimiter", "punctuation.definition.tag", "punctuation.separator", "punctuation.terminator"], settings: { foreground: MONOKAI_EXTENDED.text } },
++		{ scope: ["markup.heading", "entity.name.section"], settings: { foreground: fg, fontStyle: "bold" } },
++		{ scope: ["markup.underline.link", "string.other.link"], settings: { foreground: MONOKAI_EXTENDED.userLabel } },
++		{ scope: ["markup.inline.raw", "markup.inline.raw.string"], settings: { foreground: MONOKAI_EXTENDED.permission } },
++		{ scope: ["punctuation.definition.list"], settings: { foreground: fg } },
++		{ scope: ["markup.inserted"], settings: { foreground: MONOKAI_EXTENDED.added } },
++		{ scope: ["markup.deleted"], settings: { foreground: MONOKAI_EXTENDED.removed } },
++		{ scope: ["markup.bold"], settings: { fontStyle: "bold" } },
++		{ scope: ["markup.italic"], settings: { fontStyle: "italic" } },
++	];
++}
++
+ let shikiCache: { key: string; theme: ShikiThemeRegistration } | null = null;
+ 
++function buildShikiTheme(
++	key: string,
++	type: "dark" | "light",
++	fg: string,
++	bg: string,
++	settings: ShikiThemeRegistration["settings"],
++): ShikiThemeRegistration {
++	if (shikiCache?.key === key) return shikiCache.theme;
++
++	let hash = 2166136261;
++	for (let i = 0; i < key.length; i++) {
++		hash ^= key.charCodeAt(i);
++		hash = Math.imul(hash, 16777619) >>> 0;
++	}
++	const registration: ShikiThemeRegistration = {
++		// Shiki caches themes by name, so the name changes with the colors.
++		name: `pi-theme-${hash.toString(16).padStart(8, "0")}`,
++		type,
++		fg,
++		bg,
++		settings,
++	};
++	shikiCache = { key, theme: registration };
++	return registration;
++}
++
+ /** Shiki theme from the active pi theme, or null when concrete colors are unavailable. */
+ export function shikiThemeFromPiTheme(theme: any): ShikiThemeRegistration | null {
+ 	const defaults = terminalDefaultColors(theme);
+@@ -202,6 +300,18 @@ export function shikiThemeFromPiTheme(theme: any): ShikiThemeRegistration | null
+ 	const appearance = themeAppearance(theme);
+ 	if (!text || !appearance) return null;
+ 	const background = defaults?.background ?? (appearance === "light" ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 });
++	const bg = rgbToHex(background);
++
++	if (isClaudeCodeDarkTheme(theme)) {
++		const fg = MONOKAI_EXTENDED.text;
++		return buildShikiTheme(
++			`${CLAUDE_CODE_DARK_THEME}|${fg}|${bg}`,
++			"dark",
++			fg,
++			bg,
++			claudeCodeDarkShikiSettings(fg, bg),
++		);
++	}
+ 
+ 	const entries: Array<[string, string]> = [];
+ 	for (const [token] of SHIKI_SCOPES) {
+@@ -211,15 +321,7 @@ export function shikiThemeFromPiTheme(theme: any): ShikiThemeRegistration | null
+ 	if (entries.length === 0) return null;
+ 	const colors = Object.fromEntries(entries) as Record<string, string>;
+ 	const fg = rgbToHex(text);
+-	const bg = rgbToHex(background);
+ 	const key = `${appearance}|${fg}|${bg}|${entries.map(([k, v]) => `${k}=${v}`).join(",")}`;
+-	if (shikiCache?.key === key) return shikiCache.theme;
+-
+-	let hash = 2166136261;
+-	for (let i = 0; i < key.length; i++) {
+-		hash ^= key.charCodeAt(i);
+-		hash = Math.imul(hash, 16777619) >>> 0;
+-	}
+ 	const settings: ShikiThemeRegistration["settings"] = [{ settings: { foreground: fg, background: bg } }];
+ 	for (const [token, scopes, fontStyle] of SHIKI_SCOPES) {
+ 		const color = colors[token];
+@@ -228,15 +330,5 @@ export function shikiThemeFromPiTheme(theme: any): ShikiThemeRegistration | null
+ 	}
+ 	settings.push({ scope: ["markup.bold"], settings: { fontStyle: "bold" } });
+ 	settings.push({ scope: ["markup.italic"], settings: { fontStyle: "italic" } });
+-
+-	const registration: ShikiThemeRegistration = {
+-		// Shiki caches themes by name, so the name changes with the colors.
+-		name: `pi-theme-${hash.toString(16).padStart(8, "0")}`,
+-		type: appearance,
+-		fg,
+-		bg,
+-		settings,
+-	};
+-	shikiCache = { key, theme: registration };
+-	return registration;
++	return buildShikiTheme(key, appearance, fg, bg, settings);
+ }
+diff --git a/scripts/terminal-theme.test.mts b/scripts/terminal-theme.test.mts
+index 91ea5b6..afb3481 100644
+--- a/scripts/terminal-theme.test.mts
++++ b/scripts/terminal-theme.test.mts
+@@ -21,12 +21,15 @@ class FakeTheme {
+ 	bgAnsi = new Map<string, string>();
+ 	private values: Record<string, string> = {};
+ 	private readonly own?: "dark" | "light";
+-	constructor(fg: Record<string, string>, bg: Record<string, string>, _mode: string, options: { appearance?: "dark" | "light" } = {}) {
++	private readonly ownName?: string;
++	constructor(fg: Record<string, string>, bg: Record<string, string>, _mode: string, options: { appearance?: "dark" | "light"; name?: string } = {}) {
+ 		for (const [k, v] of Object.entries(fg)) { this.fgAnsi.set(k, v ? `fg:${v}` : "\x1b[39m"); this.values[k] = v; }
+ 		for (const [k, v] of Object.entries(bg)) { this.bgAnsi.set(k, v ? `bg:${v}` : "\x1b[49m"); this.values[k] = v; }
+ 		this.own = options.appearance;
++		this.ownName = options.name;
+ 	}
+ 	get appearance() { return this.own ?? "dark"; }
++	get name() { return this.ownName; }
+ 	get colors() {
+ 		const out: Record<string, unknown> = {};
+ 		for (const [k, v] of Object.entries(this.values)) {
+@@ -81,6 +84,42 @@ test("diff highlighting uses the pi theme's syntax colors", async () => {
+ 	assert.match(ansi, /\x1b\[38;2;160;157;153m# done/, "comment in syntaxComment");
+ });
+ 
++test("Claude Code dark uses exact Monokai Extended scopes and blue chrome roles", () => {
++	const theme = new FakeTheme(
++		{ text: "#FFFFFF", syntaxKeyword: "#F92672", toolDiffAdded: "#38A660", toolDiffRemoved: "#B3596B" },
++		{ userMessageBg: "#373737", toolSuccessBg: "#225C2B", toolErrorBg: "#7A2936" },
++		"truecolor",
++		{ appearance: "dark", name: "claude-code-dark" },
++	);
++	const shiki = colors.shikiThemeFromPiTheme(theme);
++	assert.ok(shiki);
++	assert.equal(shiki.fg, "#F8F8F2");
++	const scopeColor = (scope: string) => shiki.settings.find((entry) => entry.scope?.includes(scope))?.settings.foreground;
++	assert.equal(scopeColor("storage.type"), "#66D9EF");
++	assert.equal(scopeColor("variable.parameter"), "#FD971F");
++	assert.equal(scopeColor("entity.name.function"), "#A6E22E");
++	assert.equal(scopeColor("string.regexp"), "#E6DB74");
++	assert.equal(scopeColor("constant.numeric"), "#BE84FF");
++	assert.equal(scopeColor("keyword.operator"), "#F92672");
++	assert.equal(scopeColor("entity.other.attribute-name"), "#F8F8F2");
++	assert.deepEqual(colors.claudeCodeUserLabelRgb(theme), hex("#7AB4E8"));
++	assert.equal(colors.claudeCodeUserLabelRgb(charcoal()), null);
++	assert.equal(colors.rgbToHex(colors.claudeCodeSpinnerRgb(theme, 0)!), "#93a5ff");
++	assert.equal(colors.rgbToHex(colors.claudeCodeSpinnerRgb(theme, 1)!), "#b1c3ff");
++	assert.equal(colors.claudeCodeSpinnerRgb(charcoal(), 1), null);
++	const diff = colors.claudeCodeDiffPalette(theme);
++	assert.ok(diff);
++	assert.deepEqual(diff, {
++		added: hex("#225C2B"),
++		addedWord: hex("#38A660"),
++		removed: hex("#7A2936"),
++		removedWord: hex("#B3596B"),
++	});
++	assert.equal(colors.rgbBgAnsi(theme, diff.added), "\x1b[48;2;34;92;43m");
++	assert.equal(colors.rgbBgAnsi(theme, diff.removedWord), "\x1b[48;2;179;89;107m");
++	assert.equal(colors.claudeCodeDiffPalette(charcoal()), null);
++});
++
+ test("focus-in asks the terminal for its color scheme, and focus events never reach the editor", () => {
+ 	const input = new EventEmitter();
+ 	const writes: string[] = [];
