@@ -142,10 +142,21 @@ export default function (pi: ExtensionAPI) {
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
 						.sort(([a], [b]) => a.localeCompare(b))
-						.map(([, text]) => sanitize(text))
+						.map(([key, text]) => {
+							const value = sanitize(text);
+							if (!value) return "";
+							if (key === "permissions") {
+								if (value.includes("Bypass Permissions")) return theme.fg("error", value);
+								if (value.includes("Full Auto")) return theme.fg("warning", value);
+								if (value.includes("Accept Edits")) return theme.fg("success", value);
+								return theme.fg("muted", value);
+							}
+							return theme.fg("muted", value);
+						})
 						.filter(Boolean);
 
-					const left = theme.fg("muted", [...statuses, location].join(" • "));
+					const leftSeparator = theme.fg("dim", " • ");
+					const left = [...statuses, theme.fg("muted", location)].join(leftSeparator);
 					const modelName = ctx.model?.id || "no-model";
 					const percent = context?.percent ?? null;
 					const percentText = percent === null ? "?" : `${percent.toFixed(percent >= 10 ? 0 : 1)}%`;
