@@ -20,8 +20,6 @@ No manual installs. No drifting extension versions. No machine-specific paths.
 - Thinking and spinner privacy controls
 - Custom keybindings, theme preview, and ping utilities
 
-![Piñata compact footer](docs/images/pinata-footer.png)
-
 ### Safer automation
 
 - Shell AST-based guardrails for dangerous commands
