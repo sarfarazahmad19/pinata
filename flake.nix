@@ -53,9 +53,11 @@
           package;
         pi-permissions = pkgs.callPackage ./nix/packages/pi-permissions.nix {
           pi-permissions-src = piPermissionsSource;
-          pi-permissions-patch = ./patches/pi-permissions-shift-tab.patch;
+          pi-permissions-patches = [
+            ./patches/pi-permissions-shift-tab.patch
+            ./patches/pi-permissions-agent-dir.patch
+          ];
         };
-        engram = pkgs.callPackage ./nix/packages/engram.nix { };
         pinata = pkgs.callPackage ./nix/packages/pinata.nix {
           pi = pi-core;
           pi-packages = pi-extension-deps;
@@ -104,13 +106,11 @@
           pinata-extension-deps = piPackages.pi-extension-deps;
           pinata-ui = piPackages.pi-ui;
           pinata-permissions = piPackages.pi-permissions;
-          pinata-engram = piPackages.engram;
           pi-wdir = piPackages.pinata;
           pi-wdir-core = piPackages.pi-core;
           pi-wdir-extension-deps = piPackages.pi-extension-deps;
           pi-wdir-ui = piPackages.pi-ui;
           pi-wdir-permissions = piPackages.pi-permissions;
-          pi-wdir-engram = piPackages.engram;
         };
 
       devShells = forAllSystems (

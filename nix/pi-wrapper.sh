@@ -14,6 +14,15 @@ legacy_agent_dir="${PINATA_LEGACY_AGENT_DIR:-${PI_WDIR_LEGACY_AGENT_DIR:-$HOME/.
 
 mkdir -p "$agent_dir"
 
+# pi-memoria rejects symlinked path components. Keep Pi's user-facing agent
+# path stable, but give the SQLite store a physical path on symlinked homes.
+if [[ -z "${PI_MEMORIA_DIR:-}" ]]; then
+  memory_dir="$agent_dir/memoria"
+  mkdir -p -m 700 "$memory_dir"
+  PI_MEMORIA_DIR="$(cd "$memory_dir" && pwd -P)"
+fi
+export PI_MEMORIA_DIR
+
 link_if_missing() {
   local source="$1"
   local target="$2"
@@ -31,7 +40,15 @@ render_template() {
     -e "s|@PI_PERMISSIONS_DIR[@]|$permissions_dir|g" \
     -e "s|@PI_THEMES_DIR[@]|$themes_dir|g" \
     "$source" > "$target.tmp"
-  mv "$target.tmp" "$target"
+  mv -f "$target.tmp" "$target"
+}
+
+copy_config() {
+  local source="$1"
+  local target="$2"
+  cat "$source" > "$target.tmp"
+  chmod 600 "$target.tmp"
+  mv -f "$target.tmp" "$target"
 }
 
 # Immutable resources are linked into the writable runtime directory.
@@ -46,12 +63,9 @@ link_if_missing "$legacy_agent_dir/trust.json" "$agent_dir/trust.json"
 render_template "$config_dir/settings.json.template" "$agent_dir/settings.json"
 render_template "$config_dir/mcp.json.template" "$agent_dir/mcp.json"
 
-cp "$config_dir/keybindings.json" "$agent_dir/keybindings.json.tmp"
-mv "$agent_dir/keybindings.json.tmp" "$agent_dir/keybindings.json"
-cp "$config_dir/models.json" "$agent_dir/models.json.tmp"
-mv "$agent_dir/models.json.tmp" "$agent_dir/models.json"
-cp "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json.tmp"
-mv "$agent_dir/mcp-adapter.json.tmp" "$agent_dir/mcp-adapter.json"
+copy_config "$config_dir/keybindings.json" "$agent_dir/keybindings.json"
+copy_config "$config_dir/models.json" "$agent_dir/models.json"
+copy_config "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json"
 
 export PI_CODING_AGENT_DIR="$agent_dir"
 export PI_SKIP_VERSION_CHECK=1

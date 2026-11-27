@@ -2,7 +2,7 @@
   lib,
   stdenvNoCC,
   pi-permissions-src,
-  pi-permissions-patch,
+  pi-permissions-patches,
 }:
 
 stdenvNoCC.mkDerivation {
@@ -10,7 +10,7 @@ stdenvNoCC.mkDerivation {
   version = "1.1.0";
 
   src = pi-permissions-src;
-  patches = [ pi-permissions-patch ];
+  patches = pi-permissions-patches;
   dontBuild = true;
 
   installPhase = ''
@@ -21,7 +21,7 @@ stdenvNoCC.mkDerivation {
   '';
 
   meta = {
-    description = "Permission modes for Pi with local Shift+Tab support";
+    description = "Permission modes for Pi with local Shift+Tab and agent-directory support";
     homepage = "https://github.com/rHedBull/pi-permissions";
     license = lib.licenses.mit;
   };

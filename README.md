@@ -34,7 +34,7 @@ nix run .#pinata
 - `claude-code-dark` theme and custom keybindings
 - Ripgrep for `pi-memoria` session search
 
-Engram `1.16.1` is available as `.#engram`, but it is not part of the default runtime closure. Memory is provided by `pi-memoria`, which uses Node's built-in SQLite support and does not require a daemon or native SQLite addon.
+Memory is provided by `pi-memoria`, which uses Node's built-in SQLite support and does not require a daemon or native SQLite addon.
 
 ## Runtime state
 
@@ -100,7 +100,6 @@ The overlay exposes:
 - `pkgs.pinata-extension-deps`
 - `pkgs.pinata-ui`
 - `pkgs.pinata-permissions`
-- `pkgs.pinata-engram`
 
 The older `pkgs.pi-wdir*` overlay names remain as compatibility aliases.
 
