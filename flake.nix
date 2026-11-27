@@ -60,11 +60,17 @@
             ./patches/pi-permissions-status-arrows.patch
           ];
         };
+        mnemopi = pkgs.callPackage ./nix/packages/mnemopi.nix {
+          bun = pkgs.bun;
+          mnemopi-npm-src = ./nix/npm/mnemopi;
+          bridge-src = ./nix/mnemopi-bridge.ts;
+        };
         pinata = pkgs.callPackage ./nix/packages/pinata.nix {
           pi = pi-core;
           pi-packages = pi-extension-deps;
           pi-ui = pi-ui;
           pi-permissions = pi-permissions;
+          mnemopi = mnemopi;
           wrapper-src = ./nix/pi-wrapper.sh;
           config-dir = ./pi;
           extensions-dir = ./pi/extensions;
@@ -270,15 +276,22 @@
                 cat "$TMPDIR/pi-list.txt"
                 ${pi}/bin/pinata --help > "$TMPDIR/pi-help.txt"
                 grep -F -- '--permission-mode' "$TMPDIR/pi-help.txt" > /dev/null
+                ${pi}/bin/pinata -p --no-session "/mnemopi" > /dev/null
                 rm "$PI_WDIR_STATE_DIR/agent/extensions"
                 ln -s "$TMPDIR/old-extensions" "$PI_WDIR_STATE_DIR/agent/extensions"
                 ${pi}/bin/pinata --version > /dev/null
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi.ts"
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.pinataMnemopi.enabled == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.packages | any(endswith("/pi-memoria") | not)' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
-                jq -e '.packages | any(endswith("/pi-memoria"))' \
-                  "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                export PINATA_MNEMOPI_DIR="$TMPDIR/mnemopi"
+                printf '%s' '{"command":"remember","cwd":"/work/project","content":"Piñata uses Mnemopi","extract":false}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/remember.json"
+                jq -e '.ok == true and (.id | length > 0)' "$TMPDIR/remember.json" > /dev/null
+                printf '%s' '{"command":"recall","cwd":"/work/project","query":"Mnemopi","limit":3}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/recall.json"
+                jq -e '.ok == true and (.results | length > 0)' "$TMPDIR/recall.json" > /dev/null
                 touch "$out"
               '';
         }

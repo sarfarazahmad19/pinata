@@ -1,0 +1,9 @@
+{
+  "name": "pinata-mnemopi",
+  "version": "19.2.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@oh-my-pi/pi-mnemopi": "19.2.1"
+  }
+}

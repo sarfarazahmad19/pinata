@@ -9,6 +9,7 @@
   pi-packages,
   pi-ui,
   pi-permissions,
+  mnemopi,
   wrapper-src,
   config-dir,
   extensions-dir,
@@ -44,7 +45,7 @@ stdenvNoCC.mkDerivation {
     runHook preInstall
     mkdir -p "$out/bin"
     makeWrapper ${wrapper} "$out/bin/pinata" \
-      --prefix PATH : ${lib.makeBinPath [ ripgrep ]}
+      --prefix PATH : ${lib.makeBinPath [ ripgrep mnemopi ]}
     runHook postInstall
   '';
 

@@ -19,7 +19,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Piñata startup notification and mascot header
 - Shell guardrails, permission modes, and Shift+Tab mode switching
 - Plan mode for read-only exploration before implementation
-- Local SQLite memory with FTS5 search and past-session recall—no daemon or cloud service
+- Mnemopi-powered project memory with automatic turn capture/recall, SQLite FTS5, and no cloud service
 - Flexible provider routing, OpenAI-compatible/local providers, and MCP support
 - Custom keybindings, `/theme` selection, and lightweight diagnostics
 
@@ -82,6 +82,8 @@ PINATA_STATE_DIR=/path/to/state nix run . --
 ```
 
 On first launch, Piñata can link existing credentials, sessions, and trust data from `~/.pi/agent`. Credentials are never copied into the repository or Nix store, and memory persists across launches and updates.
+
+Mnemopi runs as a pinned Bun sidecar under `~/.local/state/pinata/agent/mnemopi/`. Piñata recalls relevant project memory on the first turn and retains captured turns every four user turns. Use `/mnemopi` for stats/consolidation or the `mnemopi_recall`, `mnemopi_remember`, `mnemopi_forget`, and `mnemopi_stats` tools. Set `pinataMnemopi.enabled` to `false` in a project-local `.pi/settings.json` to disable it.
 
 ## Use Piñata in your own flake
 

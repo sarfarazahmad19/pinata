@@ -6,7 +6,6 @@
   "dependencies": {
     "@aliou/pi-guardrails": "0.24.0",
     "@narumitw/pi-plan-mode": "0.59.6",
-    "pi-memoria": "0.6.0",
     "pi-free": "2.9.0",
     "pi-mcp-adapter": "5.4.0"
   }

@@ -23,7 +23,6 @@
     "@PI_PACKAGES_DIR@/@narumitw/pi-plan-mode",
     "@PI_PACKAGES_DIR@/pi-free",
     "@PI_PACKAGES_DIR@/pi-mcp-adapter",
-    "@PI_PACKAGES_DIR@/pi-memoria",
     "@PI_UI_DIR@",
     "@PI_PERMISSIONS_DIR@"
   ],
@@ -31,5 +30,11 @@
     "-builtin:mcp"
   ],
   "terminalTheme": false,
-  "themeAdaptive": true
+  "themeAdaptive": true,
+  "pinataMnemopi": {
+    "enabled": true,
+    "retainEveryTurns": 4,
+    "recallLimit": 8,
+    "maxCharacters": 12000
+  }
 }

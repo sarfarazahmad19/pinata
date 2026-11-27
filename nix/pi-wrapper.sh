@@ -14,14 +14,12 @@ legacy_agent_dir="${PINATA_LEGACY_AGENT_DIR:-${PI_WDIR_LEGACY_AGENT_DIR:-$HOME/.
 
 mkdir -p "$agent_dir"
 
-# pi-memoria rejects symlinked path components. Keep Pi's user-facing agent
-# path stable, but give the SQLite store a physical path on symlinked homes.
-if [[ -z "${PI_MEMORIA_DIR:-}" ]]; then
-  memory_dir="$agent_dir/memoria"
-  mkdir -p -m 700 "$memory_dir"
-  PI_MEMORIA_DIR="$(cd "$memory_dir" && pwd -P)"
+if [[ -z "${PINATA_MNEMOPI_DIR:-}" ]]; then
+  mnemopi_dir="$agent_dir/mnemopi"
+  mkdir -p -m 700 "$mnemopi_dir"
+  PINATA_MNEMOPI_DIR="$(cd "$mnemopi_dir" && pwd -P)"
 fi
-export PI_MEMORIA_DIR
+export PINATA_MNEMOPI_DIR
 
 link_resource() {
   local source="$1"
@@ -91,5 +89,6 @@ copy_config "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json"
 export PI_CODING_AGENT_DIR="$agent_dir"
 export PI_SKIP_VERSION_CHECK=1
 export PI_TELEMETRY=0
+export MNEMOPI_NO_EMBEDDINGS=1
 
 exec "@PI_BIN@" "$@"
