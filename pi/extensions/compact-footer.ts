@@ -19,6 +19,12 @@ type UsageLike = {
 	cost: { total: number };
 };
 
+export type SessionTitlePosition = "left" | "right" | "hidden";
+
+export function normalizeSessionTitlePosition(value: unknown): SessionTitlePosition {
+	return value === "right" || value === "hidden" || value === "left" ? value : "left";
+}
+
 type Totals = {
 	input: number;
 	output: number;
@@ -71,6 +77,7 @@ function joinLeftAndRight(left: string, right: string, width: number): string {
 
 export default function (pi: ExtensionAPI) {
 	let enabled = true;
+	let sessionTitlePosition: SessionTitlePosition = "left";
 
 	const install = (ctx: ExtensionContext) => {
 		let cachedKey: string | undefined;
@@ -123,8 +130,8 @@ export default function (pi: ExtensionAPI) {
 
 					const locationParts: string[] = [];
 					if (branch) locationParts.push(`(${sanitize(branch)})`);
-					if (sessionName) locationParts.push(sessionName);
 					const location = locationParts.join(" • ");
+					const sessionTitle = sessionName ? theme.fg("muted", sessionName) : "";
 
 					const statuses = Array.from(footerData.getExtensionStatuses().entries())
 						.filter(([key]) => key !== "mcp")
@@ -145,6 +152,7 @@ export default function (pi: ExtensionAPI) {
 					const leftSeparator = theme.fg("dim", " • ");
 					const leftParts = [...statuses];
 					if (location) leftParts.push(theme.fg("muted", location));
+					if (sessionTitlePosition === "left" && sessionTitle) leftParts.push(sessionTitle);
 					const left = leftParts.join(leftSeparator);
 					const modelName = ctx.model?.id || "no-model";
 					const percent = context?.percent ?? null;
@@ -164,7 +172,10 @@ export default function (pi: ExtensionAPI) {
 					const usageSuffix = tokenParts.length > 0
 						? `${separator}${theme.fg("dim", tokenParts.join(" "))}`
 						: "";
-					const rightWithUsage = rightCore + usageSuffix;
+					let rightWithUsage = rightCore + usageSuffix;
+					if (sessionTitlePosition === "right" && sessionTitle) {
+						rightWithUsage += `${separator}${sessionTitle}`;
+					}
 
 					if (visibleWidth(left) + visibleWidth(separator) + visibleWidth(rightWithUsage) <= width) {
 						return [joinLeftAndRight(left, rightWithUsage, width)];
@@ -187,14 +198,40 @@ export default function (pi: ExtensionAPI) {
 	};
 
 	pi.on("session_start", (_event, ctx) => {
+		const footerSettings = (pi.getSettings() as unknown as {
+			pinataFooter?: { sessionTitlePosition?: unknown };
+		}).pinataFooter;
+		sessionTitlePosition = normalizeSessionTitlePosition(footerSettings?.sessionTitlePosition);
 		if (ctx.mode === "tui" && enabled) install(ctx);
 	});
 
 	pi.registerCommand("compact-footer", {
-		description: "Toggle the compact one-line footer",
-		handler: async (_args, ctx) => {
+		description: "Toggle the compact footer or position its session title",
+		handler: async (args, ctx) => {
 			if (ctx.mode !== "tui") {
 				ctx.ui.notify("compact-footer requires interactive mode", "error");
+				return;
+			}
+
+			const [subcommand, requested] = args.trim().split(/\s+/, 2);
+			if (subcommand === "title") {
+				let next = requested;
+				if (!next) {
+					next = await ctx.ui.select("Session title position", ["left", "right", "hidden"]);
+				}
+				if (!next) return;
+				if (next !== "left" && next !== "right" && next !== "hidden") {
+					ctx.ui.notify("Usage: /compact-footer title [left|right|hidden]", "error");
+					return;
+				}
+				sessionTitlePosition = next;
+				if (enabled) install(ctx);
+				ctx.ui.notify(`Session title position: ${next}`, "info");
+				return;
+			}
+
+			if (args.trim()) {
+				ctx.ui.notify("Usage: /compact-footer [title [left|right|hidden]]", "error");
 				return;
 			}
 

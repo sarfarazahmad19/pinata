@@ -14,7 +14,8 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 
 - Claude-style dark theme with grouped tool cards, syntax-highlighted output, and diff rendering
 - Tomorrow Night theme ported from the pre-0.13 default palette
-- Compact footer with permission mode, location, model, context, and token usage
+- Compact footer with permission mode, location, session title, model, context, and token usage
+- Automatic session titles with configurable footer placement and terminal-title sync
 - Live thinking display plus spinner and privacy controls
 - Piñata startup notification and mascot header
 - Shell guardrails, permission modes, and Shift+Tab mode switching
@@ -67,6 +68,32 @@ Or launch with a theme for one session:
 ```bash
 nix run .#pinata -- --use-theme claude-code-dark
 ```
+
+## Session titles
+
+Piñata automatically generates a concise session title after the first completed exchange using the active model. The title is saved as the Pi session name and synchronized to the terminal tab/window title. Manual `/name` values take precedence.
+
+Use `/session-title` to regenerate it or `/session-title status` to inspect the current title and model.
+
+The compact footer shows the title on the left by default. Change it for the current session:
+
+```text
+/compact-footer title right
+/compact-footer title hidden
+/compact-footer title left
+```
+
+Run `/compact-footer title` to choose interactively. To make the position persistent, set it in project-local `.pi/settings.json`:
+
+```json
+{
+  "pinataFooter": {
+    "sessionTitlePosition": "right"
+  }
+}
+```
+
+Accepted values are `left`, `right`, and `hidden`.
 
 ## Your data
 
