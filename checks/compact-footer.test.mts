@@ -52,7 +52,7 @@ function renderFooter(width = 180): string {
 		{
 			onBranchChange: () => () => {},
 			getGitBranch: () => "main",
-			getExtensionStatuses: () => new Map([["permissions", "Default"]]),
+			getExtensionStatuses: () => new Map([["permissions", "Default"], ["mnemopi", "memory ready"]]),
 		},
 	);
 	return footer.render(width)[0];
@@ -63,6 +63,13 @@ test.before(sessionStart);
 test("session title appears on the left by default", () => {
 	const line = renderFooter();
 	assert.ok(line.indexOf("Fix login redirect") < line.indexOf("test-model"));
+});
+
+test("memory status appears on the right while other statuses stay on the left", () => {
+	const line = renderFooter();
+	assert.ok(line.indexOf("Default") < line.indexOf("test-model"));
+	assert.ok(line.indexOf("memory ready") > line.indexOf("test-model"));
+	assert.ok(line.endsWith("memory ready"));
 });
 
 test("session name changes trigger a footer re-render", async () => {

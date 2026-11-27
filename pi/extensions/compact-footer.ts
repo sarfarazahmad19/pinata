@@ -140,19 +140,21 @@ export default function (pi: ExtensionAPI) {
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([key, text]) => {
 							const value = sanitize(text);
-							if (!value) return "";
+							if (!value) return { key, text: "" };
 							if (key === "permissions") {
-								if (value.includes("Bypass Permissions")) return theme.fg("error", value);
-								if (value.includes("Full Auto")) return theme.fg("warning", value);
-								if (value.includes("Accept Edits")) return theme.style(value, { fg: rgbColor(71, 130, 200) });
-								return theme.fg("muted", value);
+								if (value.includes("Bypass Permissions")) return { key, text: theme.fg("error", value) };
+								if (value.includes("Full Auto")) return { key, text: theme.fg("warning", value) };
+								if (value.includes("Accept Edits")) return { key, text: theme.style(value, { fg: rgbColor(71, 130, 200) }) };
+								return { key, text: theme.fg("muted", value) };
 							}
-							return theme.fg("muted", value);
+							return { key, text: theme.fg("muted", value) };
 						})
-						.filter(Boolean);
+						.filter(({ text }) => text);
 
 					const leftSeparator = theme.fg("dim", " • ");
-					const leftParts = [...statuses];
+					const leftParts = statuses
+						.filter(({ key }) => key !== "mnemopi")
+						.map(({ text }) => text);
 					if (location) leftParts.push(theme.fg("muted", location));
 					if (sessionTitlePosition === "left" && sessionTitle) leftParts.push(sessionTitle);
 					const left = leftParts.join(leftSeparator);
@@ -166,7 +168,8 @@ export default function (pi: ExtensionAPI) {
 							? "warning"
 							: "dim";
 					const separator = theme.fg("dim", " · ");
-					const rightCore = `${theme.fg("muted", modelName)}${separator}${theme.fg(contextColor, contextText)}`;
+					const memoryStatus = statuses.find(({ key }) => key === "mnemopi")?.text;
+					const rightCore = `${theme.fg("muted", modelName)}${separator}${theme.fg(contextColor, contextText)}${memoryStatus ? `${separator}${memoryStatus}` : ""}`;
 
 					const tokenParts: string[] = [];
 					if (totals.input) tokenParts.push(`↑${formatTokens(totals.input)}`);
