@@ -2,77 +2,99 @@
 
 **All your Pi goodies in one immutable crate.**
 
-Piñata is a portable, reproducible Nix flake for Pi. It packages Pi, extensions, local customizations, the Claude-style theme, and runtime configuration without hardcoded user or machine paths.
+Piñata turns Pi into a polished, reproducible coding environment. It bundles the UI, safety tooling, planning controls, local memory, and provider integrations you use every day—then packages the whole setup with Nix.
 
-It works standalone and as an input to a larger flake.
+No manual installs. No drifting extension versions. No machine-specific paths.
 
 <p align="center">
   <img src="docs/images/pinata-demo.png" alt="Piñata running Pi with startup help, tool cards, and compact footer" width="1000">
 </p>
 
+## Why Piñata?
+
+- **Ready to run** — Pi, extensions, theme, keybindings, and configuration are wired together.
+- **Reproducible** — exact versions and locked dependencies produce the same environment everywhere.
+- **Portable** — works on Linux and macOS, standalone or inside a larger Nix flake.
+- **Local-first memory** — SQLite-backed persistent memory without a daemon or native database addon.
+- **Your setup stays yours** — credentials, sessions, and memory remain in writable user state, outside the Nix store.
+
 ## Quick start
 
 ```bash
 nix develop
-nix run . -- --version
 nix run .
 ```
 
-The default app is the fully configured `pinata` package. The explicit form also works:
+Check the bundled Pi version:
+
+```bash
+nix run . -- --version
+```
+
+Launch a specific package explicitly:
 
 ```bash
 nix run .#pinata
 ```
 
-## Included
+## What’s inside
 
-- Pi `1.6.1`
-- `@aliou/pi-guardrails` `0.24.0`
-- `@narumitw/pi-plan-mode` `0.59.6`
-- `pi-free` `2.9.0`
-- `pi-mcp-adapter` `5.4.0`
-- `pi-memoria` `0.6.0`
-- Claude Code UI `1.0.114` plus local privacy-control patches
-- Pi permissions `1.1.0` plus the local Shift+Tab shortcut
-- Compact footer, ping, and theme-preview extensions
-- `claude-code-dark` theme and custom keybindings
-- Ripgrep for `pi-memoria` session search
+### A cleaner coding interface
 
-Memory is provided by `pi-memoria`, which uses Node's built-in SQLite support and does not require a daemon or native SQLite addon.
+- Claude-style dark theme with warm orange and neutral tones
+- Grouped tool cards, syntax-highlighted output, and diff rendering
+- Compact one-line footer with permission mode, location, model, context, and token usage
+- Thinking and spinner privacy controls
+- Custom keybindings, theme preview, and ping utilities
 
-## Compact footer
+![Piñata compact footer](docs/images/pinata-footer.png)
 
-![Piñata compact footer with permission mode, location, model, context, and token usage](docs/images/pinata-footer.png)
+### Safer automation
 
-## Runtime state
+- Shell AST-based guardrails for dangerous commands
+- Permission modes for interactive approval, accepted edits, full auto, or bypass
+- Protected sensitive paths and catastrophic-command blocking
+- Shift+Tab permission-mode switching
 
-The wrapper keeps mutable state separate from the immutable Nix package:
+### Planning and control
+
+- Plan mode for read-only exploration before implementation
+- Session status and lightweight diagnostics
+- MCP adapter support for additional tool servers
+
+### Local persistent memory
+
+Piñata includes `pi-memoria`, a local SQLite memory layer with FTS5 search.
+
+- Remembers durable facts, preferences, decisions, and project conventions
+- Searches previous Pi sessions with file and line citations
+- Supports capped hot-memory rules that apply from the first prompt
+- Uses Node’s built-in SQLite support
+- Requires no daemon, cloud service, embedding model, or native SQLite addon
+
+### Flexible model access
+
+- Bundled model/provider routing through `pi-free`
+- OpenAI-compatible and local provider support
+- MCP integration through `pi-mcp-adapter`
+
+## Your data
+
+Piñata keeps mutable state separate from the immutable package:
 
 ```text
 ${XDG_STATE_HOME:-$HOME/.local/state}/pinata/agent/
 ```
 
-Override it when needed:
+Choose another location when needed:
 
 ```bash
 PINATA_STATE_DIR=/path/to/state nix run . --
 ```
 
-The legacy `PI_WDIR_STATE_DIR` variable is still accepted for compatibility.
+On first launch, Piñata can link existing credentials, sessions, and trust data from `~/.pi/agent`. Credentials are never copied into the repository or Nix store, and memory persists across launches and updates.
 
-On first launch, existing credentials, sessions, and trust data are linked from the legacy agent directory when present:
-
-```text
-${PINATA_LEGACY_AGENT_DIR:-$HOME/.pi/agent}
-```
-
-`PI_WDIR_LEGACY_AGENT_DIR` is also accepted for compatibility.
-
-No credentials are copied into the repository or Nix store. Settings, keybindings, model configuration, and MCP configuration are regenerated from `pi/` on each launch, so make persistent configuration changes in this repository rather than in the generated runtime directory.
-
-`pi-memoria` stores its database beneath the runtime agent directory, so memory persists across launches and flake updates.
-
-## Use from another flake
+## Use Piñata in your own flake
 
 ```nix
 {
@@ -101,70 +123,28 @@ No credentials are copied into the repository or Nix store. Settings, keybinding
 }
 ```
 
-The overlay exposes:
-
-- `pkgs.pinata`
-- `pkgs.pinata-core`
-- `pkgs.pinata-extension-deps`
-- `pkgs.pinata-ui`
-- `pkgs.pinata-permissions`
-
-The older `pkgs.pi-wdir*` overlay names remain as compatibility aliases.
-
-Direct package access is also available:
+The overlay provides `pkgs.pinata` plus individual package outputs. Direct access is also available:
 
 ```nix
 pinata.packages.${system}.pinata
 pinata.apps.${system}.default
 ```
 
-## Checks and development
+## Requirements
+
+- Nix with the `nix-command` and `flakes` experimental features enabled
+- One of:
+  - `x86_64-linux`
+  - `aarch64-linux`
+  - `aarch64-darwin`
+
+Node, Pi, extensions, ripgrep, and runtime dependencies are supplied by the flake.
+
+## Development
 
 ```bash
 nix flake check
-nix build .#pinata --no-link --print-out-paths
 nix develop
 ```
 
-The smoke check launches Pi with an isolated temporary home, verifies version and package resolution, checks generated configuration, and confirms extension flags load.
-
-To update nixpkgs:
-
-```bash
-bash scripts/update-nixpkgs.sh
-nix flake check
-```
-
-Extension versions are intentionally exact pins. Update them in `nix/npm/extensions/package.json`, regenerate `package-lock.json`, and then resolve the new npm dependency hash through a Nix build.
-
-## Repository layout
-
-```text
-flake.nix
-flake.lock
-nix/
-  packages/
-  npm/
-  pi-wrapper.sh
-pi/
-  settings.json.template
-  keybindings.json
-  models.json
-  mcp.json.template
-  mcp-adapter.json
-  extensions/
-  themes/
-patches/
-scripts/
-source/
-  pi-claude-code-ui/
-  pi-permissions/
-themes/
-  claude-code-dark.json
-```
-
-The directories under `source/` are pinned Git submodules. Local-only upstream changes are exported under `patches/`, allowing the flake to build from public GitHub revisions on a fresh clone.
-
-## Secrets
-
-Never commit `auth.json`, API keys, session transcripts, trust data, memory databases, or generated caches. Provider credentials belong in the environment or the user's private Pi authentication storage.
+The smoke test launches Pi with an isolated home and verifies package resolution, generated configuration, and extension loading.
