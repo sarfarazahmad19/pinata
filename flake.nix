@@ -152,7 +152,7 @@
 
           theme-json = pkgs.runCommand "pinata-theme-json" { nativeBuildInputs = [ pkgs.jq ]; } ''
             jq empty ${./themes/claude-code-dark.json}
-            jq empty ${./themes/alacritty-tomorrow-night.json}
+            jq empty ${./themes/tomorrow-night.json}
             touch "$out"
           '';
 
@@ -188,9 +188,9 @@
             touch "$out"
           '';
 
-          alacritty-tomorrow-night-theme = pkgs.runCommand "pinata-alacritty-tomorrow-night-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
+          tomorrow-night-theme = pkgs.runCommand "pinata-tomorrow-night-theme" { nativeBuildInputs = [ pkgs.jq ]; } ''
             jq -e '
-              .name == "alacritty-tomorrow-night" and
+              .name == "tomorrow-night" and
               .appearance == "dark" and
               .vars.background == "#1D1F21" and
               .vars.foreground == "#C5C8C6" and
@@ -209,7 +209,7 @@
               .colors.syntaxNumber == "yellow" and
               .colors.syntaxType == "normalCyan" and
               .colors.syntaxOperator == "red"
-            ' ${./themes/alacritty-tomorrow-night.json} > /dev/null
+            ' ${./themes/tomorrow-night.json} > /dev/null
             touch "$out"
           '';
 

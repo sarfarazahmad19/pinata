@@ -1,6 +1,6 @@
 {
 	"$schema": "https://pi.dev/schemas/theme.schema.json",
-	"name": "alacritty-tomorrow-night",
+	"name": "tomorrow-night",
 	"appearance": "dark",
 	"vars": {
 		"background": "#1D1F21",

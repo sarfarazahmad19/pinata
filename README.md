@@ -13,7 +13,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 ## What’s inside
 
 - Claude-style dark theme with grouped tool cards, syntax-highlighted output, and diff rendering
-- Alacritty Tomorrow Night theme ported from the pre-0.13 default palette
+- Tomorrow Night theme ported from the pre-0.13 default palette
 - Compact footer with permission mode, location, model, context, and token usage
 - Live thinking display plus spinner and privacy controls
 - Piñata startup notification and mascot header
@@ -53,24 +53,24 @@ Piñata installs a `pinata` executable, not a replacement `pi` executable.
 
 ## Themes
 
-The default theme is `claude-code-dark`. An Alacritty-compatible Tomorrow Night palette is also bundled as `alacritty-tomorrow-night`.
+The default theme is `claude-code-dark`. A Tomorrow Night palette is also bundled as `tomorrow-night`.
 
 Select it for the current session:
 
 ```text
-/theme alacritty-tomorrow-night
+/theme tomorrow-night
 ```
 
 Preview before keeping it:
 
 ```text
-/theme-preview alacritty-tomorrow-night
+/theme-preview tomorrow-night
 ```
 
 Or launch with it directly:
 
 ```bash
-nix run .#pinata -- --use-theme alacritty-tomorrow-night
+nix run .#pinata -- --use-theme tomorrow-night
 ```
 
 ## Your data
