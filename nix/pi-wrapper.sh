@@ -23,11 +23,26 @@ if [[ -z "${PI_MEMORIA_DIR:-}" ]]; then
 fi
 export PI_MEMORIA_DIR
 
+link_resource() {
+  local source="$1"
+  local target="$2"
+  local current
+
+  if [[ -L "$target" ]]; then
+    current="$(readlink "$target")"
+    if [[ "$current" != "$source" ]]; then
+      ln -sfn "$source" "$target"
+    fi
+  elif [[ ! -e "$target" ]]; then
+    ln -s "$source" "$target"
+  fi
+}
+
 link_if_missing() {
   local source="$1"
   local target="$2"
-  if [[ ! -e "$target" && ! -L "$target" ]]; then
-    ln -s "$source" "$target"
+  if [[ -e "$source" && ! -e "$target" ]]; then
+    ln -sfn "$source" "$target"
   fi
 }
 
@@ -56,9 +71,10 @@ copy_config() {
   mv -f "$tmp" "$target"
 }
 
-# Immutable resources are linked into the writable runtime directory.
-link_if_missing "$extensions_dir" "$agent_dir/extensions"
-link_if_missing "$themes_dir" "$agent_dir/themes"
+# Immutable resources are linked into the writable runtime directory. Refresh
+# managed symlinks so package updates also reach existing Piñata state.
+link_resource "$extensions_dir" "$agent_dir/extensions"
+link_resource "$themes_dir" "$agent_dir/themes"
 
 # Preserve existing credentials, sessions, and trust without copying secrets.
 link_if_missing "$legacy_agent_dir/auth.json" "$agent_dir/auth.json"

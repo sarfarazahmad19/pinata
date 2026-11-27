@@ -54,6 +54,7 @@
         pi-permissions = pkgs.callPackage ./nix/packages/pi-permissions.nix {
           pi-permissions-src = piPermissionsSource;
           pi-permissions-patches = [
+            ./patches/pi-permissions-shift-tab.patch
             ./patches/pi-permissions-agent-dir.patch
             ./patches/pi-permissions-status-arrows.patch
           ];
@@ -84,16 +85,23 @@
         }
       );
 
-      apps = forAllSystems (system: {
-        default = {
-          type = "app";
-          program = "${self.packages.${system}.pinata}/bin/pi";
-          meta = {
-            description = "Launch the reproducible Piñata environment";
-            mainProgram = "pi";
+      apps = forAllSystems (
+        system:
+        let
+          app = {
+            type = "app";
+            program = "${self.packages.${system}.pinata}/bin/pinata";
+            meta = {
+              description = "Launch the reproducible Piñata environment";
+              mainProgram = "pinata";
+            };
           };
-        };
-      });
+        in
+        {
+          default = app;
+          pinata = app;
+        }
+      );
 
       overlays.default =
         final: prev:
@@ -154,6 +162,16 @@
             touch "$out"
           '';
 
+          startup-message = pkgs.runCommand "pinata-startup-message"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.STARTUP_MESSAGE_EXTENSION = "${./pi/extensions/startup-message.ts}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/startup-message.test.mts}
+              touch "$out"
+            '';
+
           smoke =
             let
               pi = piPackages.pinata;
@@ -170,11 +188,23 @@
               }
               ''
                 mkdir -p "$HOME"
-                ${pi}/bin/pi --version | grep -F '1.6.1'
-                ${pi}/bin/pi list > "$TMPDIR/pi-list.txt"
+                test ! -e ${pi}/bin/pi
+                ${pi}/bin/pinata --version | grep -F '1.6.1'
+                test ! -L "$PI_WDIR_STATE_DIR/agent/sessions"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/auth.json"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/trust.json"
+                mkdir -p "$PI_WDIR_LEGACY_AGENT_DIR/sessions"
+                ln -s "$TMPDIR/missing-sessions" "$PI_WDIR_STATE_DIR/agent/sessions"
+                ${pi}/bin/pinata --version > /dev/null
+                test "$(readlink "$PI_WDIR_STATE_DIR/agent/sessions")" = "$PI_WDIR_LEGACY_AGENT_DIR/sessions"
+                ${pi}/bin/pinata list > "$TMPDIR/pi-list.txt"
                 cat "$TMPDIR/pi-list.txt"
-                ${pi}/bin/pi --help > "$TMPDIR/pi-help.txt"
+                ${pi}/bin/pinata --help > "$TMPDIR/pi-help.txt"
                 grep -F -- '--permission-mode' "$TMPDIR/pi-help.txt" > /dev/null
+                rm "$PI_WDIR_STATE_DIR/agent/extensions"
+                ln -s "$TMPDIR/old-extensions" "$PI_WDIR_STATE_DIR/agent/extensions"
+                ${pi}/bin/pinata --version > /dev/null
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
                 jq -e '.theme == "claude-code-dark"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null

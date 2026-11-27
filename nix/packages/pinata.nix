@@ -43,7 +43,7 @@ stdenvNoCC.mkDerivation {
   installPhase = ''
     runHook preInstall
     mkdir -p "$out/bin"
-    makeWrapper ${wrapper} "$out/bin/pi" \
+    makeWrapper ${wrapper} "$out/bin/pinata" \
       --prefix PATH : ${lib.makeBinPath [ ripgrep ]}
     runHook postInstall
   '';
@@ -51,6 +51,6 @@ stdenvNoCC.mkDerivation {
   meta = {
     description = "Piñata — reproducible, composable Pi environment";
     license = lib.licenses.mit;
-    mainProgram = "pi";
+    mainProgram = "pinata";
   };
 }
