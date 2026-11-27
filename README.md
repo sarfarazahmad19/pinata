@@ -8,111 +8,62 @@
 
 ## What Piñata is
 
-Piñata is a terminal coding agent that feels like Claude Code but runs on whatever model you want. It gives you the same interaction muscle memory — `Shift+Tab` for approval modes, grouped tool cards, diffs, live thinking, a one-line status footer — and then adds what Claude Code never shipped: memory that survives restarts, sessions that message each other, self-naming sessions, and a plan mode that actually blocks changes until you approve them.
+A terminal coding agent that feels like Claude Code but runs on any model. It is a pinned distribution of [Pi](https://pi.dev): upstream Pi’s agent loop and tools, wrapped in Claude Code’s interaction model, plus memory and peer sessions that Claude Code doesn’t have.
 
-Under the hood it is a ready-to-run distribution of [Pi](https://pi.dev): Pi’s agent loop, tools, session format, and SDK stay unmodified upstream, and Piñata pins exact versions and packages the experience around them. It installs as `pinata`, never as a replacement `pi`, keeps its own state directory, and links your existing credentials, sessions, and trust decisions on first launch. No account, no telemetry, no service between you and the model.
+It installs as `pinata`, not `pi`, keeps its own state directory, links your existing `~/.pi/agent` credentials on first launch, and has no account, telemetry, or service in the path.
 
 ## What’s inside
 
-**A Claude Code interface, not a lookalike theme.** Tool calls render as grouped cards with syntax-highlighted arguments and results, diffs render as diffs, and reasoning is hidden from the raw transcript in favor of Claude-style live thinking with `Thought for Ns` summaries. The footer collapses Pi’s three rows into one: permission mode, peers, branch, title, model, context, memory, tokens. `/cc-tools`, `/cc-spinner`, and `/cc-theme` control the presentation.
+Design references are **Claude Code** (interaction model) and **Oh My Pi** (approval ergonomics). Where a feature is theirs, it is named below; memory and peers are Piñata’s own.
 
-**Approvals that match how you work.** Four Claude-style modes — `default`, `acceptEdits`, `fullAuto` (the default), `bypassPermissions` — cycled with `Shift+Tab`, with an independent Guardrails layer that keeps catastrophic commands, shell tricks, and protected paths (`~/.ssh`, cloud credentials, shell profiles, Pi credentials) blocked in every mode. Recursive deletion beneath `/tmp` is disposable cleanup, not a prompt. Your choice sticks: the mode is written back to config, so the next launch starts where you left off.
-
-**Plan before you build.** `/plan` gives you read-only exploration that blocks writes, edits, and unsafe shell forms until you approve a plan, then hands off to implementation.
-
-**Memory that outlives the session.** Project memory runs locally on Mnemopi: relevant memories are recalled on the first turn, retained every four settled turns, re-injected so the prompt prefix stays stable, and flushed on exit. Local SQLite with full-text search, no cloud service, optional embeddings. `/memory view|stats|diagnose|queue|sync|clear`, plus eight `mnemopi_*` tools the model can call itself, across `project`, `global`, and `tagged` scopes.
-
-**Sessions that can talk to each other.** Two Piñata sessions on the same machine find each other through a token-authenticated loopback broker and exchange messages — a planning session and an implementing one, or two worktrees of the same repo. Sessions get Docker-style names; `/peers` filters by `directory`, `repo`, `machine`, or `all`; delivery is at-least-once with backoff, dead-lettering, and pruning.
-
-**Your last choice sticks.** Sessions name themselves after the first exchange and keep the terminal tab in sync. The model you pick with `/model` or `Ctrl+P` is restored next launch. `/theme` switches between `tomorrow-night` (default), `claude-code-dark`, and the packaged palettes.
-
-**Any model, including free and local ones.** A bundled free-provider catalog (`/free-providers`, `/toggle-<provider>`), example OpenAI-compatible and local `ollama` providers, and an MCP proxy adapter with lazy server startup in place of Pi’s default MCP extension. Subscription, API key, local model, or free provider — the workflow is the same.
-
-**Pinned, private, and portable.** Pi and every bundled extension are pinned to exact versions, telemetry and update checks are off, memory and broker state are local SQLite, and credentials are never copied into the repository or the Nix store.
-
-Common tasks:
-
-| Command | What it does |
+| What you get | Where it comes from |
 |---|---|
-| `/model` | Pick a model; it becomes your default |
-| `/permissions` | Pick an approval mode (or `Shift+Tab`) |
-| `/plan` | Read-only exploration, then implement |
-| `/memory view` | See what this project remembers |
-| `/peers` | List and message other sessions |
-| `/session-title` | Regenerate this session’s title |
-| `/theme` | Switch palette |
+| Grouped tool cards, syntax-highlighted args, real diffs, live thinking with `Thought for Ns` | `pi-claude-code-ui` (pi-cc-tools), Claude Code’s transcript |
+| One-line footer: mode, peers, branch, title, model, context, memory, tokens — `/compact-footer` | Claude Code’s status line, `compact-footer.ts` |
+| `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches | Claude Code’s modes via `pi-permissions`; `fullAuto` is ours |
+| Catastrophic commands, shell tricks, and protected paths blocked in every mode | `@aliou/pi-guardrails` |
+| `/plan` — read-only exploration until you approve | `@narumitw/pi-plan-mode`, Claude Code’s Plan mode |
+| Sessions title themselves and sync the terminal tab | `@oipsanthony/pi-session-title`, like Claude Code |
+| Your model pick survives restarts — `/model`, `Ctrl+P` | Claude Code behavior, `persist-model-default.ts` |
+| Project memory: recall, retention every 4 turns, 8 `mnemopi_*` tools, local SQLite — `/memory` | Mnemopi, Piñata’s own |
+| Sessions on one machine discover and message each other — `/peers` | Piñata’s own |
+| Free-provider catalog, local/OpenAI-compatible providers, lazy MCP proxy | `pi-free`, `pi-mcp-adapter` |
+| `tomorrow-night` (default) and `claude-code-dark` — `/theme` | Pi’s pre-0.13 palette; Claude Code’s palette |
+
+Not copied from Oh My Pi: its AST-level Bash analysis and cached per-directory grants. Piñata approximates them with pattern rules and session approvals.
 
 ## Install
 
-One prerequisite: Nix with flakes, on `x86_64-linux`, `aarch64-linux`, or `aarch64-darwin`. Node, Pi, extensions, and ripgrep come from the flake.
+Needs Nix with flakes (`x86_64-linux`, `aarch64-linux`, `aarch64-darwin`).
 
 ```bash
-git clone <repo-url> pinata
-cd pinata
-
-nix run .                     # try it without installing anything
-nix profile install .#pinata  # or install the `pinata` command for good
+git clone <repo-url> pinata && cd pinata
+nix run .                     # try it
+nix profile install .#pinata  # install the `pinata` command
 ```
 
-**Verify it works.** `pinata --version` prints `1.6.1`. Inside a session, `/ping` answers `pong!` — that proves the extensions loaded. (Print mode `-p` does not render notifications, so run `/ping` interactively.)
+Verify: `pinata --version` prints `1.6.1`; `/ping` in a session answers `pong!`. Inside your own flake, use `overlays.default` → `pkgs.pinata`.
 
-Once the repository is hosted, the same works from a flake URL: `nix profile install github:ORG/pinata`. To use it inside your own flake, the overlay exposes `pkgs.pinata`:
-
-```nix
-inputs.pinata = { url = "github:ORG/pinata"; inputs.nixpkgs.follows = "nixpkgs"; };
-
-# overlays = [ pinata.overlays.default ];  →  packages = [ pkgs.pinata ];
-```
-
-**Uninstall.** The package is one profile entry; everything else is plain files.
+**Uninstall:**
 
 ```bash
 nix profile remove pinata
-rm -rf ~/.local/state/pinata   # optional: sessions, memory, peer state
+rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 ```
 
-Your `~/.pi/agent` credentials and sessions are untouched — Piñata only linked them.
+`~/.pi/agent` is never touched — only linked.
 
 ## Documentation
 
-- [Documentation index](docs/README.md) — how Piñata differs from upstream Pi, and where to read the details
-- [Configuration](docs/configuration.md) — state layout, settings, environment variables, footer, themes, keybindings, MCP, bundled extensions
-- [Permission modes](docs/permission-modes.md) — approval modes, Guardrails, safe `/tmp` cleanup, safety limits
-- [Memory](docs/memory.md) — recall and retention, scopes, settings, storage, clearing
-- [Peer messaging](docs/peer-messaging.md) — local broker, commands, delivery semantics, troubleshooting
-- [Session titles](docs/session-titles.md) — generation, precedence, footer placement, terminal-title sync
+- [Documentation index](docs/README.md) — Piñata vs. upstream Pi, feature by feature
+- [Configuration](docs/configuration.md) — state layout, settings, footer, themes, keybindings, MCP
+- [Permission modes](docs/permission-modes.md) — modes, Guardrails, Claude Code/OMP comparison, limits
+- [Memory](docs/memory.md) · [Peer messaging](docs/peer-messaging.md) · [Session titles](docs/session-titles.md)
 
-Working from a checkout, everything lives in a few predictable places:
-
-```text
-pinata/
-├── flake.nix            # packages, overlay, apps, checks
-├── nix/
-│   ├── packages/        # pinned Pi runtime, extensions, UI, permissions, Mnemopi
-│   └── pi-wrapper.sh    # the `pinata` launcher: state setup, extension overlay
-├── pi/
-│   ├── extensions/      # bundled Piñata extensions (memory, peers, footer, theme)
-│   ├── settings.json.template   # packaged defaults, rendered on each launch
-│   └── extensions/*.json        # approval + guardrail policy, writable copies
-├── patches/             # patches applied to pinned upstream packages
-├── themes/              # tomorrow-night and claude-code-dark
-├── checks/              # node:test suites behind `nix flake check`
-└── docs/                # the documentation in this list
-```
-
-`nix develop` gives you the toolchain; `nix flake check` runs the smoke test plus the footer, session-title, peer, memory, theme, permission, and `/tmp` deletion checks.
-
-**If something looks off:**
-
-| Symptom | Fix |
-|---|---|
-| `pinata: command not found` | The profile entry is missing: `nix profile install .#pinata`, or use `nix run .` |
-| Extensions do not load | Inside a session, `/ping` answers `pong!`; then `/reload` and check the startup listing |
-| A setting keeps reverting | It was written to a packaged file that is recreated on launch; move it to project `.pi/settings.json` |
-| Want a clean slate | `PINATA_STATE_DIR=/tmp/pinata-test pinata`, or remove `~/.local/state/pinata` |
+`nix develop` for the toolchain, `nix flake check` for the smoke test and the per-feature suites.
 
 ## What Piñata is not
 
-- **Not a fork.** Pi’s agent loop, tools, session format, `/resume`, `/fork`, skills, and SDK/RPC interfaces are upstream behavior.
-- **Not a hosted service.** There is no Piñata endpoint, account, or telemetry; update checks and install telemetry are disabled.
-- **Not a sandbox.** Approval modes and Guardrails are guardrails. For a hard boundary, use Landlock, Bubblewrap, a container, or a dedicated account — see [safety limitations](docs/permission-modes.md#safety-limitations).
+- **Not a fork.** Pi’s tools, session format, `/resume`, `/fork`, skills, and SDK are upstream.
+- **Not a hosted service.** No endpoint, account, or telemetry.
+- **Not a sandbox.** Modes and Guardrails are guardrails — see [safety limitations](docs/permission-modes.md#safety-limitations).
