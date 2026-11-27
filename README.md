@@ -2,7 +2,7 @@
 
 **All your Pi goodies in one immutable crate.**
 
-Piñata turns Pi into a polished, reproducible coding environment. It bundles the UI, safety tooling, planning controls, local memory, and provider integrations you use every day—then packages the whole setup with Nix.
+Piñata brings the Claude Code experience to Pi: the familiar visual language and interaction model, paired with comparable workflows for planning, permissions, tool use, memory, and session continuity. It delivers that experience as a polished, reproducible Nix package—without giving up Pi’s openness or extensibility.
 
 No manual installs. No drifting extension versions. No machine-specific paths.
 
