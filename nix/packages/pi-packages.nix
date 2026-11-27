@@ -25,6 +25,12 @@ buildNpmPackage {
     # "Automatic session title generation failed."
     patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
       < ${./../../patches/pi-session-title-session-id.patch}
+
+    # pi-free registers custom API ids such as `opencode-dynamic`; compat
+    # `complete()` only dispatches pi-ai built-ins. Use Pi's provider-aware
+    # `ModelRegistry.streamSimple()` when the extension has one.
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
+      < ${./../../patches/pi-session-title-provider-stream.patch}
   '';
 
   meta = {

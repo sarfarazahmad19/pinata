@@ -1,0 +1,95 @@
+--- a/extensions/core.ts
++++ b/extensions/core.ts
+@@ -84,6 +84,22 @@
+   sessionId?: string;
+ }
+ 
++/** Pi's provider-aware stream, as returned by ModelRegistry.streamSimple(). */
++export type TitleRegistryStreamSimple = (
++  model: CompletionModel,
++  request: Parameters<typeof complete>[1],
++  options: CompletionOptions,
++) => { result(): Promise<CompletionResponse> };
++
++function getRegistryStreamSimple(
++  registry: TitleModelRegistry,
++): TitleRegistryStreamSimple | undefined {
++  const streamSimple = (registry as TitleModelRegistry & {
++    streamSimple?: TitleRegistryStreamSimple;
++  }).streamSimple;
++  return typeof streamSimple === "function" ? streamSimple.bind(registry) : undefined;
++}
++
+ export interface TitleDependencies {
+   complete(
+     model: CompletionModel,
+@@ -394,6 +410,7 @@
+   config: SessionTitleConfig,
+   thinkingLevel: ThinkingLevel,
+   dependencies: TitleDependencies,
++  streamSimple: TitleRegistryStreamSimple | undefined,
+   sessionId?: string,
+   outerSignal?: AbortSignal,
+ ): Promise<CompletionResponse> {
+@@ -408,23 +425,28 @@
+     timestamp: Date.now(),
+   };
+   try {
+-    const completion = dependencies.complete(
+-      model,
+-      { systemPrompt: TITLE_SYSTEM_PROMPT, messages: [message] },
+-      {
+-        apiKey: auth.apiKey,
+-        headers: auth.headers,
+-        env: auth.env,
+-        maxTokens: config.maxTokens,
+-        reasoning: thinkingLevel,
+-        signal: controller.signal,
+-        cacheRetention: "none",
+-        // Pass the Pi session id so session-aware providers can route the
+-        // request. Without it the OpenCode gateway answers 400
+-        // MissingSessionID and the whole title silently fails.
+-        ...(sessionId ? { sessionId } : {}),
+-      } as CompletionOptions,
+-    );
++    const request = { systemPrompt: TITLE_SYSTEM_PROMPT, messages: [message] };
++    const options = {
++      maxTokens: config.maxTokens,
++      reasoning: thinkingLevel,
++      signal: controller.signal,
++      cacheRetention: "none",
++      // Pass the Pi session id so session-aware providers can route the
++      // request. Without it the OpenCode gateway answers 400
++      // MissingSessionID and the whole title silently fails.
++      ...(sessionId ? { sessionId } : {}),
++    } as CompletionOptions;
++    // Providers may register custom API ids (for example pi-free's
++    // `opencode-dynamic`) that compat `complete()` cannot dispatch. Pi's
++    // registry stream resolves auth and dispatches through the owning provider.
++    const completion = streamSimple
++      ? streamSimple(model, request, options).result()
++      : dependencies.complete(model, request, {
++          apiKey: auth.apiKey,
++          headers: auth.headers,
++          env: auth.env,
++          ...options,
++        } as CompletionOptions);
+     return await Promise.race([
+       completion,
+       new Promise<never>((_resolve, reject) => {
+@@ -475,6 +497,7 @@
+     if (isResolvedModelTarget(current)) resolutions.push(current);
+   }
+ 
++  const streamSimple = getRegistryStreamSimple(context.modelRegistry);
+   const prompt = formatPrompt(namingContext, config.maxLength);
+   let lastModel: string | undefined;
+   let lastThinking: ThinkingLevel | undefined;
+@@ -495,6 +518,7 @@
+         config,
+         lastThinking,
+         dependencies,
++        streamSimple,
+         context.sessionId,
+         signal,
+       );

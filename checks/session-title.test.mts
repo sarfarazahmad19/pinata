@@ -107,3 +107,50 @@ test("title requests omit the session id when the caller has none", async () => 
 
 	assert.equal("sessionId" in captured, false);
 });
+
+test("title requests use the registered provider stream for provider-specific APIs", async () => {
+	const providerModel = {
+		...model,
+		provider: "opencode-free",
+		id: "big-pickle",
+		api: "opencode-dynamic",
+	};
+	let compatCalls = 0;
+	let streamCalls = 0;
+	let captured: any;
+	const registryWithStream = {
+		...modelRegistry,
+		streamSimple: (capturedModel: any, context: any, options: any) => {
+			streamCalls += 1;
+			captured = { model: capturedModel, context, options };
+			return {
+				result: async () => completion("Provider stream title"),
+			};
+		},
+	};
+
+	const result = await core.requestTitle(
+		namingContext,
+		{
+			model: providerModel,
+			modelRegistry: registryWithStream,
+			sessionId: "01a21e63-test-session",
+		},
+		core.loadConfig("/nonexistent/pi-session-title.json"),
+		undefined,
+		{
+			modelRoles: {},
+			complete: async () => {
+				compatCalls += 1;
+				return completion("Compat title");
+			},
+		},
+	);
+
+	assert.equal(streamCalls, 1);
+	assert.equal(compatCalls, 0);
+	assert.equal(captured.model.provider, "opencode-free");
+	assert.equal(captured.options.sessionId, "01a21e63-test-session");
+	assert.equal(result.kind, "title");
+	assert.equal(result.title, "Provider stream title");
+});
