@@ -2,12 +2,11 @@
   "name": "pinata-extensions",
   "version": "1.0.0",
   "private": true,
-  "description": "Pinned npm extension dependencies for the Pi\u00f1ata flake",
+  "description": "Pinned npm extension dependencies for the Piñata flake",
   "dependencies": {
     "@aliou/pi-guardrails": "0.24.0",
     "@narumitw/pi-plan-mode": "0.59.6",
     "@oipsanthony/pi-session-title": "0.3.5",
-    "@tsubus/pi-superpowers": "7.0.2",
     "pi-free": "2.9.0",
     "pi-mcp-adapter": "5.4.0"
   }
