@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "thinkingLevel": "minimal",
+  "timeoutMs": 30000,
+  "maxTokens": 1024,
+  "maxLength": 48,
+  "refreshTurns": 4,
+  "terminalTitle": {
+    "enabled": true,
+    "template": "π {title} ({cwd})"
+  },
+  "herdr": {
+    "enabled": true
+  }
+}

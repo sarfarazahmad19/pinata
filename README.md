@@ -75,6 +75,8 @@ Piñata automatically generates a concise session title after the first complete
 
 Use `/session-title` to regenerate it or `/session-title status` to inspect the current title and model.
 
+Piñata ships defaults in `pi/pi-session-title.json` (installed as `${PI_CODING_AGENT_DIR}/pi-session-title.json`): `thinkingLevel: "minimal"` and `maxTokens: 1024`. The upstream 40-token default truncates reasoning models mid-thought, which yields no title at all. Piñata also patches `@oipsanthony/pi-session-title` 0.3.5 to forward the Pi session id, because OpenCode-compatible providers reject title requests without `x-opencode-session` (`400 MissingSessionID`).
+
 The compact footer shows the title on the left by default. Change it for the current session:
 
 ```text

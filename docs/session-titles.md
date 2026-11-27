@@ -20,6 +20,8 @@ This mirrors Claude Code’s behavior: a session gets an automatically generated
 | Change | Where |
 |---|---|
 | Pin `@oipsanthony/pi-session-title` 0.3.5 in the flake | `nix/npm/extensions/package.json`, `package-lock.json` |
+| Patch the extension to forward the Pi session id | `patches/pi-session-title-session-id.patch`, `nix/packages/pi-packages.nix` |
+| Ship title defaults that survive reasoning models | `pi/pi-session-title.json` |
 | Load the extension as a Pi package | `pi/settings.json.template` |
 | Footer session-title placement (`left`/`right`/`hidden`) | `pi/extensions/compact-footer.ts` |
 | `/compact-footer title [left\|right\|hidden]` with picker | `pi/extensions/compact-footer.ts` |
@@ -93,6 +95,16 @@ Persist it for a project in `.pi/settings.json`:
 
 Invalid values fall back to `left`. On narrow terminals the footer truncates the left group first and preserves context usage; the session title is dropped before model or context information.
 
+## Piñata patch and defaults
+
+Upstream 0.3.5 calls pi-ai's compat `complete()` with auth headers only. It never passes `sessionId`, so the OpenCode gateway answers `400 MissingSessionID` because `x-opencode-session` is missing. The extension swallows that response and reports only `Automatic session title generation failed.`
+
+`patches/pi-session-title-session-id.patch` adds `sessionId` to `TitleCompletionContext`, forwards it to the completion options, and passes `ctx.sessionManager.getSessionId()` from the evaluation path. The patch is applied in `postInstall` of `nix/packages/pi-packages.nix`, so it survives npm pins and does not fork Pi.
+
+The upstream default `maxTokens: 40` is also too small for reasoning models: the model spends the whole budget on thinking and returns no text, which registers as a failed title. `pi/pi-session-title.json` raises it to 1024 and keeps `thinkingLevel: "minimal"`.
+
+Both defects are covered by `checks/session-title.test.mts`, which asserts the session id reaches the completion call and that titles are produced.
+
 ## Configuration
 
 The extension reads `${PI_CODING_AGENT_DIR}/pi-session-title.json` (in Piñata: `~/.local/state/pinata/agent/pi-session-title.json`). Changes require restarting Piñata or running `/reload`.
@@ -163,7 +175,8 @@ Pi has no native “custom title”/“AI title” split. Piñata uses a single 
 ## Tests and validation
 
 - `checks/compact-footer.test.mts`: placement, interactive picker, hidden mode, invalid values, and re-render on session-name change.
-- `flake.nix` smoke: asserts `tomorrow-night` remains the default, `pinataFooter.sessionTitlePosition` defaults to `left`, and the pinned package is present in generated settings.
+- `checks/session-title.test.mts`: session-id forwarding and title production against the patched package.
+- `flake.nix` smoke: asserts `tomorrow-night` remains the default, `pinataFooter.sessionTitlePosition` defaults to `left`, the pinned package is present in generated settings, and `pi-session-title.json` ships `maxTokens >= 512`.
 - `nix flake check` builds the package and runs the smoke test.
 
 ## Roadmap

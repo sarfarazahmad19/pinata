@@ -1,6 +1,7 @@
 {
   lib,
   buildNpmPackage,
+  patch,
   extensions-npm-src,
 }:
 
@@ -14,6 +15,17 @@ buildNpmPackage {
   npmInstallFlags = [ "--omit=dev" ];
   dontNpmBuild = true;
   dontNpmPrune = true;
+
+  nativeBuildInputs = [ patch ];
+
+  postInstall = ''
+    # pi-session-title 0.3.5 calls pi-ai's compat `complete()` without the Pi
+    # session id, so session-aware providers reject the request. OpenCode
+    # answers 400 MissingSessionID, which the extension reports only as
+    # "Automatic session title generation failed."
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
+      < ${./../../patches/pi-session-title-session-id.patch}
+  '';
 
   meta = {
     description = "Pinned npm dependencies for Pi extensions";

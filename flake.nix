@@ -297,6 +297,19 @@
               touch "$out"
             '';
 
+          session-title = pkgs.runCommand "pinata-session-title"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env = {
+                PI_CORE_NODE_MODULES = "${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules";
+                SESSION_TITLE_PACKAGE = "${piPackages.pi-extension-deps}/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title";
+              };
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/session-title.test.mts}
+              touch "$out"
+            '';
+
           smoke =
             let
               pi = piPackages.pinata;
@@ -340,6 +353,7 @@
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataFooter.sessionTitlePosition == "left"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-session-title"))' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.maxTokens >= 512 and .thinkingLevel == "minimal"' "$PI_WDIR_STATE_DIR/agent/pi-session-title.json" > /dev/null
                 jq -e '.pinataMnemopi.enabled == true and .pinataMnemopi.scope == "project" and .pinataMnemopi.extract == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-memoria") | not)' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \

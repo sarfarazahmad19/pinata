@@ -1,0 +1,56 @@
+--- a/extensions/core.ts
++++ b/extensions/core.ts
+@@ -77,6 +77,11 @@
+ export interface TitleCompletionContext {
+   model?: CompletionModel;
+   modelRegistry: TitleModelRegistry;
++  /**
++   * Pi session id. Providers such as OpenCode require it per conversation
++   * (as `x-opencode-session`) and reject requests without it.
++   */
++  sessionId?: string;
+ }
+ 
+ export interface TitleDependencies {
+@@ -389,6 +394,7 @@
+   config: SessionTitleConfig,
+   thinkingLevel: ThinkingLevel,
+   dependencies: TitleDependencies,
++  sessionId?: string,
+   outerSignal?: AbortSignal,
+ ): Promise<CompletionResponse> {
+   const controller = new AbortController();
+@@ -413,6 +419,10 @@
+         reasoning: thinkingLevel,
+         signal: controller.signal,
+         cacheRetention: "none",
++        // Pass the Pi session id so session-aware providers can route the
++        // request. Without it the OpenCode gateway answers 400
++        // MissingSessionID and the whole title silently fails.
++        ...(sessionId ? { sessionId } : {}),
+       } as CompletionOptions,
+     );
+     return await Promise.race([
+@@ -485,6 +495,7 @@
+         config,
+         lastThinking,
+         dependencies,
++        context.sessionId,
+         signal,
+       );
+       const raw = responseText(response);
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -150,7 +150,11 @@
+     try {
+       const result = await requestTitle(
+         namingContext,
+-        ctx,
++        {
++          model: ctx.model,
++          modelRegistry: ctx.modelRegistry,
++          sessionId: ctx.sessionManager.getSessionId(),
++        },
+         config,
+         controller.signal,
+         dependencies.title,

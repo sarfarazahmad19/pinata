@@ -85,6 +85,7 @@ render_template "$config_dir/settings.json.template" "$agent_dir/settings.json"
 render_template "$config_dir/mcp.json.template" "$agent_dir/mcp.json"
 
 copy_config "$config_dir/keybindings.json" "$agent_dir/keybindings.json"
+copy_config "$config_dir/pi-session-title.json" "$agent_dir/pi-session-title.json"
 copy_config "$config_dir/models.json" "$agent_dir/models.json"
 copy_config "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json"
 
