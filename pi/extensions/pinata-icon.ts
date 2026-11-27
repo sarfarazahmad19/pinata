@@ -3,14 +3,14 @@ import { rgbColor, truncateToWidth } from "@earendil-works/pi-tui";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const ICON_NAMES = ["pie", "present", "horse", "pi", "off"] as const;
+const ICON_NAMES = ["pinata", "pie", "present", "pi", "off"] as const;
 type IconName = (typeof ICON_NAMES)[number];
 type Shape = Exclude<IconName, "off">;
 
 const ICON_LABELS: Record<IconName, string> = {
+	pinata: "Piñata mascot",
 	pie: "Pie mascot",
 	present: "Present mascot",
-	horse: "Horse piñata",
 	pi: "Pi mark",
 	off: "Use Pi's default header",
 };
@@ -20,17 +20,64 @@ const PALETTE = {
 	yellow: rgbColor(247, 198, 74),
 	turquoise: rgbColor(126, 211, 222),
 	pink: rgbColor(247, 125, 155),
+	coral: rgbColor(247, 126, 106),
+	white: rgbColor(245, 245, 250),
 	ink: rgbColor(40, 40, 48),
 } as const;
 
 type Ink = keyof typeof PALETTE;
-/** One line of the mascot: colored pieces, joined left to right. */
 type Piece = readonly [text: string, ink?: Ink];
 type Art = readonly (readonly Piece[])[];
 
 const plain = (lines: string[]): Art => lines.map((line) => [[line] as const]);
 
 const ART: Record<Shape, Art> = {
+	// Pi's classic block character wearing a festive piñata crown.
+	pinata: [
+		[
+			["       "],
+			["▄", "yellow"],
+			["   "],
+			["▄", "pink"],
+			["   "],
+			["▄", "turquoise"],
+		],
+		[
+			["      "],
+			["███", "yellow"],
+			["▄", "purple"],
+			["███", "pink"],
+			["▄", "purple"],
+			["███", "turquoise"],
+		],
+		[
+			["     "],
+			["█", "white"],
+			["▌", "ink"],
+			["  "],
+			["█", "white"],
+			["▌", "ink"],
+		],
+		[["  ██████████████"]],
+		[
+			["     "],
+			["██", "purple"],
+			["    "],
+			["██", "turquoise"],
+		],
+		[
+			["     "],
+			["██", "pink"],
+			["    "],
+			["██", "yellow"],
+		],
+		[
+			["     "],
+			["██", "coral"],
+			["    "],
+			["██", "purple"],
+		],
+	],
 	pie: plain([
 		"       ▄▄▄▄▄▄▄▄▄▄▄",
 		"     ▄████████████▄",
@@ -50,48 +97,13 @@ const ART: Record<Shape, Art> = {
 		"      ████████████",
 		"       ███   ███",
 	]),
-	// A small horse piñata: purple head, yellow muzzle, teal body,
-	// pink legs and tail.
-	horse: [
-		[["      ▄▄▄▄▄", "purple"]],
-		[["    ▄███████▄", "purple"]],
-		[
-			[" ▄▄▄", "yellow"],
-			["███", "purple"],
-			["●", "ink"],
-			["█████▄", "purple"],
-			["▄▄▄▄", "turquoise"],
-		],
-		[
-			[" █████", "yellow"],
-			["▀████████████", "purple"],
-			["▌", "pink"],
-		],
-		[
-			["  ▀▀▀ ", "yellow"],
-			["██████████████▀", "turquoise"],
-		],
-		[
-			["       "],
-			["████", "pink"],
-			["   "],
-			["████", "pink"],
-		],
-		[
-			["       "],
-			["███", "pink"],
-			["    "],
-			["███", "pink"],
-		],
-	],
 	pi: plain([
-		"       ███████",
-		"       ██   ██",
-		"       ██   ██",
-		"       ███████",
-		"          ██",
-		"          ██",
-		"       ███████",
+		"     █▌  █▌",
+		"  ██████████████",
+		"     ██    ██",
+		"     ██    ██",
+		"     ██    ██",
+		"     ██    ██",
 	]),
 };
 
@@ -106,12 +118,13 @@ function iconStatePath(): string | undefined {
 
 async function loadIcon(): Promise<IconName> {
 	const path = iconStatePath();
-	if (!path) return "horse";
+	if (!path) return "pinata";
 	try {
 		const saved = (await readFile(path, "utf8")).trim();
-		return isIconName(saved) ? saved : "horse";
+		if (saved === "horse" || saved === "star" || saved === "starfish") return "pinata";
+		return isIconName(saved) ? saved : "pinata";
 	} catch {
-		return "horse";
+		return "pinata";
 	}
 }
 
@@ -131,12 +144,12 @@ function renderArt(theme: Theme, shape: Shape): string[] {
 
 function fallbackGlyph(shape: Shape): string {
 	switch (shape) {
+		case "pinata":
+			return "🪅";
 		case "pie":
 			return "🥧";
 		case "present":
 			return "📦";
-		case "horse":
-			return "🐴";
 		case "pi":
 			return "π";
 	}
@@ -206,7 +219,7 @@ export default async function (pi: ExtensionAPI) {
 			const next = args.trim().toLowerCase();
 			if (next) {
 				if (!isIconName(next)) {
-					ctx.ui.notify("Usage: /pinata-icon pie|present|horse|pi|off", "error");
+					ctx.ui.notify("Usage: /pinata-icon pinata|pie|present|pi|off", "error");
 					return;
 				}
 				await choose(next, ctx);
@@ -214,7 +227,7 @@ export default async function (pi: ExtensionAPI) {
 			}
 
 			if (ctx.mode !== "tui" || !ctx.hasUI) {
-				ctx.ui.notify("Usage: /pinata-icon pie|present|horse|pi|off", "info");
+				ctx.ui.notify("Usage: /pinata-icon pinata|pie|present|pi|off", "info");
 				return;
 			}
 
