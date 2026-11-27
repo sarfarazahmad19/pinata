@@ -83,7 +83,7 @@ See [Configuration](configuration.md#model-defaults).
 
 ## Memory
 
-Pi has no memory. Piñata adds automatic, local project memory:
+Pi has no memory. Piñata adds automatic, local project memory using the [Mnemopi](https://www.npmjs.com/package/@oh-my-pi/pi-mnemopi) engine from Oh My Pi:
 
 - **Automatic capture and recall.** On the first user turn of a session, relevant memories are recalled and appended as background context; every model call re-injects the active block so the prompt prefix stays stable. Resume and fork reuse the stored block and flag memories that changed since.
 - **Retention.** Completed exchanges are redacted and retained every four settled turns by default, with optional model extraction. Aborted turns are skipped.
@@ -96,7 +96,7 @@ See [Memory](memory.md).
 
 ## Peer messaging
 
-Pi sessions cannot talk to each other. Piñata sessions on the same machine can:
+Pi sessions cannot talk to each other. Piñata sessions on the same machine can, porting the `claude-peers` idea to Pi:
 
 - `/peers` lists other sessions on the machine, with `directory`, `repo`, `machine`, and `all` scopes; `/peers status`, `name`, `summary`, `send`, and `broker stop` manage the connection.
 - The model can use `list_peers`, `send_message`, `set_name`, `set_summary`, and `check_messages`.
