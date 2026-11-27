@@ -256,7 +256,7 @@ index da1c73d..ddc29e3 100644
  			}
  
 diff --git a/extensions/spinner.ts b/extensions/spinner.ts
-index 541d6a2..efdf966 100644
+index 541d6a2..c992c56 100644
 --- a/extensions/spinner.ts
 +++ b/extensions/spinner.ts
 @@ -25,14 +25,14 @@ let STATUS_DIM = "\x1b[38;2;153;153;153m";
@@ -311,7 +311,15 @@ index 541d6a2..efdf966 100644
  }
  
  /** Format elapsed ms as compact duration: 5s, 1m 23s, 1h 2m 3s */
-@@ -839,19 +846,20 @@ export default function (pi: ExtensionAPI) {
+@@ -803,6 +810,7 @@ export default function (pi: ExtensionAPI) {
+ 	let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+ 	// What the working line shows; eases toward outputTokenCount() (see easeTokenCount).
+ 	let shownTokens = 0;
++	let tokenStartTime = 0;
+ 	let tokenFrameTimer: ReturnType<typeof setTimeout> | null = null;
+ 	let completionTimer: ReturnType<typeof setTimeout> | null = null;
+ 	let thoughtStatusTimer: ReturnType<typeof setTimeout> | null = null;
+@@ -839,19 +847,22 @@ export default function (pi: ExtensionAPI) {
  	function buildWorkingMessage(): string {
  		const elapsed = Date.now() - (agentStartTime || turnStartTime);
  		const tokenCount = shownTokens;
@@ -327,8 +335,11 @@ index 541d6a2..efdf966 100644
  		}
  
 -		if (tokenCount > 0) {
+-			statusParts.push(`↓ ${formatCount(tokenCount)} tokens`);
 +		if (showTokens && tokenCount > 0) {
- 			statusParts.push(`↓ ${formatCount(tokenCount)} tokens`);
++			const tokenElapsed = tokenStartTime ? Date.now() - tokenStartTime : elapsed;
++			const tokenRate = tokenElapsed > 0 ? Math.round(tokenCount / (tokenElapsed / 1000)) : 0;
++			statusParts.push(`↓ ${formatCount(tokenCount)} tokens${tokenRate > 0 ? ` · ${formatCount(tokenRate)} tok/s` : ""}`);
  		}
  
 -		if (elapsed > SHOW_TIMER_AFTER_MS || thinkingStatus !== null || tokenCount > 0) {
@@ -336,16 +347,25 @@ index 541d6a2..efdf966 100644
  			statusParts.push(formatDuration(elapsed));
  		}
  
-@@ -905,7 +913,7 @@ export default function (pi: ExtensionAPI) {
+@@ -894,6 +905,7 @@ export default function (pi: ExtensionAPI) {
+ 	function resetShownTokens(): void {
+ 		stopTokenAnimation();
+ 		shownTokens = 0;
++		tokenStartTime = 0;
+ 	}
+ 
+ 	function stopTokenAnimation(): void {
+@@ -905,7 +917,8 @@ export default function (pi: ExtensionAPI) {
  
  	/** Count the shown tokens toward the real total, one frame at a time, while they differ. */
  	function animateTokens(): void {
 -		if (tokenFrameTimer || !turnActive || shownTokens === outputTokenCount()) return;
 +		if (!readSpinnerSettings().showTokens || tokenFrameTimer || !turnActive || shownTokens === outputTokenCount()) return;
++		if (tokenStartTime === 0 && outputTokenCount() > 0) tokenStartTime = Date.now();
  		const scheduledAt = Date.now();
  		tokenFrameTimer = setTimeout(() => {
  			tokenFrameTimer = null;
-@@ -950,12 +958,14 @@ export default function (pi: ExtensionAPI) {
+@@ -950,12 +963,14 @@ export default function (pi: ExtensionAPI) {
  
  	function getWorkingMessageIntervalMs(): number {
  		const elapsed = Date.now() - (agentStartTime || turnStartTime);

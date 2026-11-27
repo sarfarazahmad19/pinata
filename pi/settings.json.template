@@ -12,7 +12,7 @@
   "hideThinkingBlock": true,
   "thinkingMode": "off",
   "spinnerShowThinking": false,
-  "spinnerShowTokens": false,
+  "spinnerShowTokens": true,
   "theme": "claude-code-dark",
   "themes": [
     "@PI_THEMES_DIR@/claude-code-dark.json"
