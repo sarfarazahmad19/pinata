@@ -49,6 +49,8 @@ nix run .#pinata
 
 ![Piñata compact footer](docs/images/pinata-footer.png)
 
+![Piñata live thinking and tool progress](docs/images/pinata-thinking.png)
+
 ### Safer automation
 
 - Shell AST-based guardrails for dangerous commands
