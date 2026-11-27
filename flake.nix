@@ -1,0 +1,188 @@
+{
+  description = "Piñata — reproducible and composable Pi coding environment";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    pi-claude-code-ui = {
+      url = "github:FammasMaz/pi-cc-tools/c3062946d10a36a090be4c9afbd574dd8090a285";
+      flake = false;
+    };
+
+    pi-permissions = {
+      url = "github:rHedBull/pi-permissions/9bb9563623132abfbec559296aae88ec40102491";
+      flake = false;
+    };
+  };
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      pi-claude-code-ui,
+      pi-permissions,
+      ...
+    }:
+    let
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "aarch64-darwin"
+      ];
+      forAllSystems = nixpkgs.lib.genAttrs systems;
+      pkgsFor = system: import nixpkgs { inherit system; };
+      piPermissionsSource = pi-permissions;
+
+      mkPiPackages = pkgs: rec {
+        pi-core = pkgs.callPackage ./nix/packages/pi.nix {
+          pi-install-src = ./nix/npm/pi;
+        };
+        pi-extension-deps = pkgs.callPackage ./nix/packages/pi-packages.nix {
+          extensions-npm-src = ./nix/npm/extensions;
+        };
+        pi-ui =
+          let
+            package = pkgs.callPackage ./nix/packages/pi-claude-code-ui.nix {
+              pi-ui-src = pi-claude-code-ui;
+              pi-ui-patches = [
+                ./patches/pi-claude-code-ui-privacy-controls.patch
+                ./patches/pi-claude-code-ui-lock-integrity.patch
+              ];
+            };
+          in
+          package;
+        pi-permissions = pkgs.callPackage ./nix/packages/pi-permissions.nix {
+          pi-permissions-src = piPermissionsSource;
+          pi-permissions-patch = ./patches/pi-permissions-shift-tab.patch;
+        };
+        engram = pkgs.callPackage ./nix/packages/engram.nix { };
+        pinata = pkgs.callPackage ./nix/packages/pinata.nix {
+          pi = pi-core;
+          pi-packages = pi-extension-deps;
+          pi-ui = pi-ui;
+          pi-permissions = pi-permissions;
+          wrapper-src = ./nix/pi-wrapper.sh;
+          config-dir = ./pi;
+          extensions-dir = ./pi/extensions;
+          themes-dir = ./themes;
+        };
+      };
+    in
+    {
+      packages = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+          piPackages = mkPiPackages pkgs;
+        in
+        piPackages
+        // {
+          default = piPackages.pinata;
+          pi-wdir = piPackages.pinata;
+        }
+      );
+
+      apps = forAllSystems (system: {
+        default = {
+          type = "app";
+          program = "${self.packages.${system}.pinata}/bin/pi";
+          meta = {
+            description = "Launch the reproducible Piñata environment";
+            mainProgram = "pi";
+          };
+        };
+      });
+
+      overlays.default =
+        final: prev:
+        let
+          piPackages = mkPiPackages final;
+        in
+        {
+          pinata = piPackages.pinata;
+          pinata-core = piPackages.pi-core;
+          pinata-extension-deps = piPackages.pi-extension-deps;
+          pinata-ui = piPackages.pi-ui;
+          pinata-permissions = piPackages.pi-permissions;
+          pinata-engram = piPackages.engram;
+          pi-wdir = piPackages.pinata;
+          pi-wdir-core = piPackages.pi-core;
+          pi-wdir-extension-deps = piPackages.pi-extension-deps;
+          pi-wdir-ui = piPackages.pi-ui;
+          pi-wdir-permissions = piPackages.pi-permissions;
+          pi-wdir-engram = piPackages.engram;
+        };
+
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+        in
+        {
+          default = pkgs.mkShell {
+            packages = [
+              self.packages.${system}.pinata
+              pkgs.nodejs_24
+              pkgs.git
+              pkgs.jq
+              pkgs.go
+            ];
+          };
+        }
+      );
+
+      checks = forAllSystems (
+        system:
+        let
+          pkgs = pkgsFor system;
+          piPackages = mkPiPackages pkgs;
+        in
+        {
+          pinata = piPackages.pinata;
+          pi-wdir = piPackages.pinata;
+
+          theme-json = pkgs.runCommand "pinata-theme-json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+            jq empty ${./themes/claude-code-dark.json}
+            touch "$out"
+          '';
+
+          portable-config = pkgs.runCommand "pinata-portable-config" { } ''
+            if grep -R -n -E '/(home|datadrive)/user|@[A-Z_]+@.*(unresolved)' ${./pi}; then
+              echo "Machine-specific path or unresolved template found" >&2
+              exit 1
+            fi
+            touch "$out"
+          '';
+
+          smoke =
+            let
+              pi = piPackages.pinata;
+            in
+            pkgs.runCommand "pinata-smoke"
+              {
+                nativeBuildInputs = [ pkgs.jq ];
+                env = {
+                  HOME = "$TMPDIR/home";
+                  PI_WDIR_STATE_DIR = "$TMPDIR/state";
+                  PI_WDIR_LEGACY_AGENT_DIR = "$TMPDIR/legacy";
+                  PI_OFFLINE = "1";
+                };
+              }
+              ''
+                mkdir -p "$HOME"
+                ${pi}/bin/pi --version | grep -F '1.6.1'
+                ${pi}/bin/pi list > "$TMPDIR/pi-list.txt"
+                cat "$TMPDIR/pi-list.txt"
+                ${pi}/bin/pi --help > "$TMPDIR/pi-help.txt"
+                grep -F -- '--permission-mode' "$TMPDIR/pi-help.txt" > /dev/null
+                jq -e '.theme == "claude-code-dark"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.mcpServers | length == 0' \
+                  "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
+                jq -e '.packages | any(endswith("/pi-memoria"))' \
+                  "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                touch "$out"
+              '';
+        }
+      );
+    };
+}

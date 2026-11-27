@@ -1,0 +1,34 @@
+{
+  "lastChangelogVersion": "1.6.1",
+  "defaultProvider": "opencode-go",
+  "defaultModel": "hungerg-free",
+  "defaultThinkingLevel": "medium",
+  "enableInstallTelemetry": false,
+  "quietStartup": true,
+  "collapseChangelog": true,
+  "terminal": {
+    "showTerminalProgress": false
+  },
+  "hideThinkingBlock": true,
+  "thinkingMode": "off",
+  "spinnerShowThinking": false,
+  "spinnerShowTokens": false,
+  "theme": "claude-code-dark",
+  "themes": [
+    "@PI_THEMES_DIR@/claude-code-dark.json"
+  ],
+  "packages": [
+    "@PI_PACKAGES_DIR@/@aliou/pi-guardrails",
+    "@PI_PACKAGES_DIR@/@narumitw/pi-plan-mode",
+    "@PI_PACKAGES_DIR@/pi-free",
+    "@PI_PACKAGES_DIR@/pi-mcp-adapter",
+    "@PI_PACKAGES_DIR@/pi-memoria",
+    "@PI_UI_DIR@",
+    "@PI_PERMISSIONS_DIR@"
+  ],
+  "extensions": [
+    "-builtin:mcp"
+  ],
+  "terminalTheme": false,
+  "themeAdaptive": true
+}

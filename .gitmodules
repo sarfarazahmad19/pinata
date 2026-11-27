@@ -1,0 +1,6 @@
+[submodule "pi-claude-code-ui"]
+	path = source/pi-claude-code-ui
+	url = https://github.com/FammasMaz/pi-cc-tools.git
+[submodule "pi-permissions"]
+	path = source/pi-permissions
+	url = https://github.com/rHedBull/pi-permissions.git

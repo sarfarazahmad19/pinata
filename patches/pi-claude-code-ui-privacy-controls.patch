@@ -1,0 +1,559 @@
+diff --git a/README.md b/README.md
+index 123edd2..fb14177 100644
+--- a/README.md
++++ b/README.md
+@@ -54,6 +54,8 @@ The choice applies on the next start or after `/reload`, because the model mode
+ 
+ ## Thinking
+ 
++`/cc-tools thinking off` completely removes reasoning from the transcript: no live thinking text, no `Thinking…` row, and no `Thought for 3s` summary. The reasoning still exists in the session and model context; only the display changes.
++
+ By default (`live`), thinking is shown while it streams and then collapses to `Thought for 3s`. Click the row to read it again.
+ 
+ `/cc-tools thinking latest` goes further: only the latest message keeps its thinking. Earlier messages drop it, so the tool calls that thinking used to separate merge into one row. This changes only what is drawn; the thinking stays in the session and in the model's context. `/cc-tools thinking full` keeps every thinking block expanded, as stock pi does.
+@@ -91,7 +93,9 @@ With [pi-subagents](https://github.com/tintinweb/pi-subagents), `Agent` calls ge
+ | `/cc-tools` | Show the current tool settings |
+ | `/cc-tools outlines`, `transparent`, `default` | Tool row style: rules around each tool, no rules (default), or pi's own backgrounds |
+ | `/cc-tools group on`, `off`, `toggle` | Fold consecutive tool calls into one row |
+-| `/cc-tools thinking live`, `full`, `latest` | How finished thinking is shown |
++| `/cc-tools thinking off`, `live`, `full`, `latest` | Hide thinking completely, or choose how finished thinking is shown |
++| `/cc-spinner thinking on|off` | Show or hide live thinking / thought-duration status |
++| `/cc-spinner tokens on|off` | Show or hide the streaming output-token counter |
+ | `/cc-tools intent off`, `model`, `local`, `status` | Where bash labels come from; applies after `/reload` |
+ | `/cc-tools detail on`, `off`, `toggle` | Higher preview limits, same as `Ctrl+Shift+O` |
+ | `/cc-theme terminal on`, `off`, `status` | Follow the terminal's colors, or go back to your previous theme |
+@@ -110,6 +114,8 @@ Settings are read from `.pi/settings.json` in the project and from the agent set
+   "toolBackground": "transparent",
+   "groupToolCalls": true,
+   "thinkingMode": "live",
++  "spinnerShowThinking": true,
++  "spinnerShowTokens": true,
+   "terminalTheme": true,
+   "themeAdaptive": true,
+   "readOutputMode": "preview",
+@@ -138,7 +144,9 @@ The screenshots on this page use `"toolBackground": "transparent"`.
+ | --- | --- | --- |
+ | `toolBackground` | `transparent` | `transparent` draws no rules, `outlines` draws a rule above and below each tool (`border` also works), `default` keeps pi's tool backgrounds |
+ | `groupToolCalls` | `true` | Fold consecutive tool calls into one row |
+-| `thinkingMode` | `live` | `live` collapses finished thinking to `Thought for Xs`, `full` keeps it expanded, `latest` hides it in all but the latest message |
++| `thinkingMode` | `live` | `off` removes all thinking rows; `live` collapses finished thinking to `Thought for Xs`; `full` keeps it expanded; `latest` hides it in all but the latest message |
++| `spinnerShowThinking` | `true` | Show live thinking / thought-duration status in the working line |
++| `spinnerShowTokens` | `true` | Show the streaming output-token counter in the working line |
+ | `previewLines` | `8` | Lines in a collapsed preview |
+ | `expandedPreviewMaxLines` | `4000` | Line limit when a row is expanded |
+ | `extraExpandedPreviewMaxLines` | `12000` | Line limit in `Ctrl+Shift+O` mode |
+diff --git a/config/config.example.json b/config/config.example.json
+index 9f3b044..5bbaff9 100644
+--- a/config/config.example.json
++++ b/config/config.example.json
+@@ -9,6 +9,8 @@
+   "extraToolOutputExpanded": false,
+   "groupToolCalls": true,
+   "thinkingMode": "live",
++  "spinnerShowThinking": true,
++  "spinnerShowTokens": true,
+   "bashOutputMode": "opencode",
+   "bashIntent": "off",
+   "bashCollapsedLines": 10,
+diff --git a/extensions/index.ts b/extensions/index.ts
+index da1c73d..ddc29e3 100644
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -210,15 +210,19 @@ interface SettingsFile {
+ 	 * "(thinking · ↓ 10 tokens · 2s)" trailer). Defaults to "muted".
+ 	 */
+ 	spinnerStatusColor?: string;
++	/** Show live thinking / thought-duration status in the working line. Defaults to true. */
++	spinnerShowThinking?: boolean;
++	/** Show the streaming output-token counter in the working line. Defaults to true. */
++	spinnerShowTokens?: boolean;
+ 	/**
+-	 * Thinking display mode. `live` (default): only the currently-streaming
+-	 * thinking is expanded; finished thinking collapses to a one-line
+-	 * `Thought for Xs` row (Ctrl+O still expands it). `full`: thinking always
+-	 * renders expanded, like stock pi. `latest`: like `live`, but only the latest
+-	 * assistant message keeps its thinking; earlier ones drop it entirely, and the
+-	 * tool rows they separated merge into one group.
++	 * Thinking display mode. `off`: never render thinking blocks or summary rows.
++	 * `live` (default): only the currently-streaming thinking is expanded;
++	 * finished thinking collapses to a one-line `Thought for Xs` row. `full`:
++	 * thinking always renders expanded, like stock pi. `latest`: like `live`,
++	 * but only the latest assistant message keeps its thinking; earlier ones
++	 * drop it entirely, and the tool rows they separated merge into one group.
+ 	 */
+-	thinkingMode?: "live" | "full" | "latest";
++	thinkingMode?: "off" | "live" | "full" | "latest";
+ }
+ 
+ let _settingsCache: { value: SettingsFile; timestamp: number } | null = null;
+@@ -623,8 +627,8 @@ function setToolGroupingEnabled(enabled: boolean): void {
+ 	writeSettingsKey("groupToolCalls", enabled);
+ }
+ 
+-type ThinkingMode = "live" | "full" | "latest";
+-const THINKING_MODES = ["live", "full", "latest"] as const;
++type ThinkingMode = "off" | "live" | "full" | "latest";
++const THINKING_MODES = ["off", "live", "full", "latest"] as const;
+ 
+ function getThinkingMode(): ThinkingMode {
+ 	return getMode(readSettings().thinkingMode, THINKING_MODES, "live");
+@@ -3698,14 +3702,15 @@ function patchAssistantMessages(): void {
+ 		if (!message || !Array.isArray(message.content)) {
+ 			return originalUpdateContent.call(this, message, isStreaming);
+ 		}
+-		// Thinking display:
+ 		// When thinking blocks are expanded via Ctrl+T (`hideThinkingBlock === false`),
+-		// all thinking blocks (old and new) render in full markdown.
+-		// When thinking blocks are collapsed (`hideThinkingBlock === true`):
++		// all thinking blocks (old and new) render in full markdown. Mode `off`
++		// strips thinking before this function is called. When thinking blocks are
++		// collapsed (`hideThinkingBlock === true`):
+ 		// - "live" mode (default): the actively-streaming thinking block renders
+ 		//   expanded while streaming, and collapses to `Thought for Xs` once done.
+ 		// - "full" mode: behaves like stock pi (stays collapsed).
+-		const liveMode = getThinkingMode() !== "full";
++		const thinkingMode = getThinkingMode();
++		const liveMode = thinkingMode !== "full" && thinkingMode !== "off";
+ 		const thinkingCollapsed = !!(this as any).hideThinkingBlock;
+ 		const override = (this as any).thinkingVisibilityOverrides?.get?.(0);
+ 		const showLiveThinking = liveMode && thinkingCollapsed && override !== true && isLiveThinkingMessage(this, message);
+@@ -3778,8 +3783,9 @@ function patchAssistantMessages(): void {
+ 		}
+ 	};
+ 	proto.updateContent = function patchedUpdateContentSuperseded(this: any, message: any, isStreaming?: boolean) {
+-		if (!hidesSupersededThinking(this, message)) return renderContent.call(this, message, isStreaming);
+-		// thinkingMode "latest": an earlier message renders as if it had no thinking.
++		const mode = getThinkingMode();
++		if (mode !== "off" && !hidesSupersededThinking(this, message)) return renderContent.call(this, message, isStreaming);
++		// "off" never renders thinking; "latest" drops it from earlier messages.
+ 		const withoutThinking = { ...message, content: message.content.filter((block: any) => block?.type !== "thinking") };
+ 		const worked = workedDurationByMessage.get(message);
+ 		if (worked) workedDurationByMessage.set(withoutThinking, worked);
+@@ -8412,7 +8418,7 @@ export default function (pi: ExtensionAPI) {
+ 						label: m,
+ 						description:
+ 							m === "group" ? "Toggle grouped adjacent/concurrent tool rows"
+-							: m === "thinking" ? "Thinking display: live (default), full, or latest"
++							: m === "thinking" ? "Thinking display: off, live (default), full, or latest"
+ 							: m === "intent" ? "Purpose labels on bash rows: model (default), local, or off"
+ 							: m === "detail" ? "Toggle Ctrl+Shift+O extra-detail mode"
+ 							: m === "status" ? "Show tool UI settings"
+@@ -8429,7 +8435,8 @@ export default function (pi: ExtensionAPI) {
+ 						value: `thinking ${m}`,
+ 						label: m,
+ 						description:
+-							m === "live" ? "Only the thinking in progress expands; finished thinking is a Thought for Xs row (default)"
++							m === "off" ? "Never render thinking blocks or summary rows"
++							: m === "live" ? "Only the thinking in progress expands; finished thinking is a Thought for Xs row (default)"
+ 							: m === "full" ? "Thinking always expanded, like stock pi"
+ 							: m === "latest" ? "Like live, but only the latest message keeps its thinking; tool calls around earlier thinking merge"
+ 							: "Show the current mode",
+@@ -8506,7 +8513,7 @@ export default function (pi: ExtensionAPI) {
+ 			if (sub === "thinking") {
+ 				const arg = (parts[1] ?? "status").toLowerCase();
+ 				if (arg === "status" || !arg) {
+-					if (ctx.hasUI) ctx.ui.notify(`Thinking: ${getThinkingMode()} (live = only streaming thinking expands; full = always expanded; latest = only the latest message keeps its thinking)`, "info");
++					if (ctx.hasUI) ctx.ui.notify(`Thinking: ${getThinkingMode()} (off = never render thinking; live = only streaming thinking expands; full = always expanded; latest = only the latest message keeps its thinking)`, "info");
+ 					return;
+ 				}
+ 				if (!(THINKING_MODES as readonly string[]).includes(arg)) {
+@@ -8519,7 +8526,8 @@ export default function (pi: ExtensionAPI) {
+ 					ctx.ui.setToolsExpanded(ctx.ui.getToolsExpanded());
+ 					requestChatRender(ctx);
+ 					ctx.ui.notify(`Thinking → ${arg}${
+-						arg === "live" ? " (only the active thinking expands)"
++						arg === "off" ? " (thinking blocks and summary rows hidden)"
++						: arg === "live" ? " (only the active thinking expands)"
+ 						: arg === "full" ? " (thinking always expanded)"
+ 						: " (only the latest message keeps its thinking)"
+ 					}`, "info");
+@@ -8663,7 +8671,7 @@ export default function (pi: ExtensionAPI) {
+ 						`diff add    : ${safeFgAnsi(theme, "toolDiffAdded") ? `${safeFgAnsi(theme, "toolDiffAdded")}+ added line\x1b[39m` : "(unchanged)"}`,
+ 						`diff del    : ${safeFgAnsi(theme, "toolDiffRemoved") ? `${safeFgAnsi(theme, "toolDiffRemoved")}- removed line\x1b[39m` : "(unchanged)"}`,
+ 						`spinner verb: ${verbAnsi ? `${verbAnsi}Cooking…\x1b[39m` : "(unchanged)"} (key: ${verbKey})`,
+-						`spinner stat: ${statusAnsi ? `${statusAnsi}(thinking · ↓ 10 tokens · 2s)\x1b[39m` : "(unchanged)"} (key: ${statusKey})`,
++						`spinner stat: ${statusAnsi ? `${statusAnsi}(working · 2s)\x1b[39m` : "(unchanged)"} (key: ${statusKey})`,
+ 					].join("\n  ");
+ 					ctx.ui.notify(`Theme adaptive: ${state} (theme "${themeName}")\n  ${terminalLine}\n  ${preview}`, "info");
+ 				} else {
+@@ -8710,9 +8718,9 @@ export default function (pi: ExtensionAPI) {
+ 		"syntaxKeyword", "syntaxFunction", "syntaxString", "syntaxType",
+ 	];
+ 	pi.registerCommand("cc-spinner", {
+-		description: "Set the spinner verb or status theme color, or preview current values",
++		description: "Configure spinner colors, thinking status, and token counter",
+ 		getArgumentCompletions(prefix) {
+-			const subCommands = ["verb", "status", "reset", "preview"];
++			const subCommands = ["verb", "status", "thinking", "tokens", "reset", "preview"];
+ 			const parts = prefix.split(/\s+/);
+ 			if (parts.length <= 1) {
+ 				return subCommands
+@@ -8723,10 +8731,22 @@ export default function (pi: ExtensionAPI) {
+ 						description:
+ 							c === "verb" ? "Set the color key used for the spinner verb (e.g. 'Cooking…')"
+ 							: c === "status" ? "Set the color key used for the spinner status suffix"
++						: c === "thinking" ? "Show or hide live thinking / thought-duration status"
++						: c === "tokens" ? "Show or hide the streaming output-token counter"
+ 							: c === "reset" ? "Reset both verb and status to defaults (borderAccent, muted)"
+ 							: "Preview every theme color key with its current sample",
+ 					}));
+ 			}
++			if (parts[0] === "thinking" || parts[0] === "tokens") {
++				const modePrefix = (parts[1] ?? "").toLowerCase();
++				return ["on", "off", "toggle", "status"]
++					.filter((mode) => mode.startsWith(modePrefix))
++					.map((mode) => ({
++						value: mode,
++						label: mode,
++						description: mode === "status" ? "Show the current setting" : `${mode} spinner ${parts[0]}`,
++					}));
++			}
+ 			// Second arg: color key completions for verb/status.
+ 			if (parts[0] === "verb" || parts[0] === "status") {
+ 				const keyPrefix = (parts[1] ?? "").toLowerCase();
+@@ -8744,14 +8764,32 @@ export default function (pi: ExtensionAPI) {
+ 			const currentVerb = settings.spinnerVerbColor || "borderAccent";
+ 			const currentStatus = settings.spinnerStatusColor || "muted";
+ 
++			if (sub === "thinking" || sub === "tokens") {
++				const key = sub === "thinking" ? "spinnerShowThinking" : "spinnerShowTokens";
++				const current = settings[key] !== false;
++				const next = booleanMode(parts[1], current);
++				if (next === undefined) {
++					if (ctx.hasUI) ctx.ui.notify(`Usage: /cc-spinner ${sub} on|off|toggle|status`, "error");
++					return;
++				}
++				if (next === "status") {
++					if (ctx.hasUI) ctx.ui.notify(`Spinner ${sub}: ${current ? "on" : "off"}`, "info");
++					return;
++				}
++				writeSettingsKey(key, next);
++				bustSpinnerSettingsCache();
++				if (ctx.hasUI) ctx.ui.notify(`Spinner ${sub}: ${next ? "on" : "off"}`, "info");
++				return;
++			}
++
+ 			if (!sub || sub === "preview") {
+ 				if (!ctx.hasUI) return;
+ 				if (!theme) {
+-					ctx.ui.notify(`Spinner verb: ${currentVerb}, status: ${currentStatus} (no theme)`, "info");
++					ctx.ui.notify(`Spinner verb: ${currentVerb}, status: ${currentStatus}, thinking: ${settings.spinnerShowThinking !== false ? "on" : "off"}, tokens: ${settings.spinnerShowTokens !== false ? "on" : "off"} (no theme)`, "info");
+ 					return;
+ 				}
+ 				const lines: string[] = [
+-					`Current: verb=${currentVerb}, status=${currentStatus}`,
++					`Current: verb=${currentVerb}, status=${currentStatus}, thinking=${settings.spinnerShowThinking !== false ? "on" : "off"}, tokens=${settings.spinnerShowTokens !== false ? "on" : "off"}`,
+ 					"",
+ 					"Preview of common theme keys (pick one for verb or status):",
+ 				];
+@@ -8774,7 +8812,7 @@ export default function (pi: ExtensionAPI) {
+ 			}
+ 
+ 			if (sub !== "verb" && sub !== "status") {
+-				if (ctx.hasUI) ctx.ui.notify(`Usage: /cc-spinner verb <key> | status <key> | reset | preview`, "error");
++				if (ctx.hasUI) ctx.ui.notify(`Usage: /cc-spinner verb <key> | status <key> | thinking on|off | tokens on|off | reset | preview`, "error");
+ 				return;
+ 			}
+ 
+diff --git a/extensions/spinner.ts b/extensions/spinner.ts
+index 541d6a2..efdf966 100644
+--- a/extensions/spinner.ts
++++ b/extensions/spinner.ts
+@@ -25,14 +25,14 @@ let STATUS_DIM = "\x1b[38;2;153;153;153m";
+ 
+ // Short TTL so /cc-spinner changes are picked up within ~1s without
+ // re-reading the file on every spinner tick (~170ms).
+-let _spinnerSettingsCache: { value: { adaptive: boolean; verbColor: string; statusColor: string }; expires: number } | null = null;
++let _spinnerSettingsCache: { value: { adaptive: boolean; verbColor: string; statusColor: string; showThinking: boolean; showTokens: boolean }; expires: number } | null = null;
+ const SPINNER_SETTINGS_TTL_MS = 1_000;
+ // Cross-extension bust signal: /cc-spinner in index.ts bumps this counter
+ // and we drop the cache when it changes.
+ const SPINNER_BUST_KEY = Symbol.for("pi-claude-style-tools:spinner-settings-bust");
+ let _spinnerLastBust = 0;
+ 
+-function readSpinnerSettings(): { adaptive: boolean; verbColor: string; statusColor: string } {
++function readSpinnerSettings(): { adaptive: boolean; verbColor: string; statusColor: string; showThinking: boolean; showTokens: boolean } {
+ 	const now = Date.now();
+ 	const bust = ((globalThis as any)[SPINNER_BUST_KEY] as number | undefined) ?? 0;
+ 	if (bust !== _spinnerLastBust) {
+@@ -48,6 +48,8 @@ function readSpinnerSettings(): { adaptive: boolean; verbColor: string; statusCo
+ 	// orange as the glyph on themes like openAntigravity-dark.
+ 	let verbColor = "borderAccent";
+ 	let statusColor = "muted";
++	let showThinking = true;
++	let showTokens = true;
+ 	const paths = [`${process.cwd()}/.pi/settings.json`, getUserSettingsPath()];
+ 	for (const p of paths) {
+ 		try {
+@@ -57,10 +59,12 @@ function readSpinnerSettings(): { adaptive: boolean; verbColor: string; statusCo
+ 				if (raw.themeAdaptive === false) adaptive = false;
+ 				if (typeof raw.spinnerVerbColor === "string" && raw.spinnerVerbColor.length > 0) verbColor = raw.spinnerVerbColor;
+ 				if (typeof raw.spinnerStatusColor === "string" && raw.spinnerStatusColor.length > 0) statusColor = raw.spinnerStatusColor;
++				if (raw.spinnerShowThinking === false) showThinking = false;
++				if (raw.spinnerShowTokens === false) showTokens = false;
+ 			}
+ 		} catch { /* ignore */ }
+ 	}
+-	const value = { adaptive, verbColor, statusColor };
++	const value = { adaptive, verbColor, statusColor, showThinking, showTokens };
+ 	_spinnerSettingsCache = { value, expires: now + SPINNER_SETTINGS_TTL_MS };
+ 	return value;
+ }
+@@ -472,7 +476,10 @@ const SPINNER_VERBS = [
+ // ---------------------------------------------------------------------------
+ 
+ function pickVerb(): string {
+-	return SPINNER_VERBS[Math.floor(Math.random() * SPINNER_VERBS.length)];
++	const choices = readSpinnerSettings().showThinking
++		? SPINNER_VERBS
++		: SPINNER_VERBS.filter((verb) => !/thinking/i.test(verb));
++	return choices[Math.floor(Math.random() * choices.length)] ?? "Working";
+ }
+ 
+ /** Format elapsed ms as compact duration: 5s, 1m 23s, 1h 2m 3s */
+@@ -839,19 +846,20 @@ export default function (pi: ExtensionAPI) {
+ 	function buildWorkingMessage(): string {
+ 		const elapsed = Date.now() - (agentStartTime || turnStartTime);
+ 		const tokenCount = shownTokens;
++		const { showThinking, showTokens } = readSpinnerSettings();
+ 		const statusParts: string[] = [];
+ 
+-		if (thinkingStatus === "thinking") {
++		if (showThinking && thinkingStatus === "thinking") {
+ 			statusParts.push(`thinking${getEffortSuffix()}`);
+-		} else if (typeof thinkingStatus === "number") {
++		} else if (showThinking && typeof thinkingStatus === "number") {
+ 			statusParts.push(`thought for ${Math.max(1, Math.round(thinkingStatus / 1000))}s`);
+ 		}
+ 
+-		if (tokenCount > 0) {
++		if (showTokens && tokenCount > 0) {
+ 			statusParts.push(`↓ ${formatCount(tokenCount)} tokens`);
+ 		}
+ 
+-		if (elapsed > SHOW_TIMER_AFTER_MS || thinkingStatus !== null || tokenCount > 0) {
++		if (elapsed > SHOW_TIMER_AFTER_MS || (showThinking && thinkingStatus !== null) || (showTokens && tokenCount > 0)) {
+ 			statusParts.push(formatDuration(elapsed));
+ 		}
+ 
+@@ -905,7 +913,7 @@ export default function (pi: ExtensionAPI) {
+ 
+ 	/** Count the shown tokens toward the real total, one frame at a time, while they differ. */
+ 	function animateTokens(): void {
+-		if (tokenFrameTimer || !turnActive || shownTokens === outputTokenCount()) return;
++		if (!readSpinnerSettings().showTokens || tokenFrameTimer || !turnActive || shownTokens === outputTokenCount()) return;
+ 		const scheduledAt = Date.now();
+ 		tokenFrameTimer = setTimeout(() => {
+ 			tokenFrameTimer = null;
+@@ -950,12 +958,14 @@ export default function (pi: ExtensionAPI) {
+ 
+ 	function getWorkingMessageIntervalMs(): number {
+ 		const elapsed = Date.now() - (agentStartTime || turnStartTime);
+-		const tokenCount = outputTokenCount();
++		const { showThinking, showTokens } = readSpinnerSettings();
++		const tokenCount = showTokens ? outputTokenCount() : 0;
++		const thinkingVisible = showThinking && thinkingStatus !== null;
+ 		// Keep ticking once per second even when idle so /cc-spinner changes
+ 		// take effect within ~1s and elapsed-time crossover into the timer-on
+ 		// state still fires close to 30s. syncWorkingMessage short-circuits
+ 		// when the rendered string is unchanged, so the cost is negligible.
+-		if (thinkingStatus === null && tokenCount === 0 && elapsed <= SHOW_TIMER_AFTER_MS) {
++		if (!thinkingVisible && tokenCount === 0 && elapsed <= SHOW_TIMER_AFTER_MS) {
+ 			return Math.max(250, Math.min(WORKING_MESSAGE_INTERVAL_MS, SHOW_TIMER_AFTER_MS - elapsed + 1));
+ 		}
+ 		return Math.max(250, WORKING_MESSAGE_INTERVAL_MS - (elapsed % WORKING_MESSAGE_INTERVAL_MS));
+diff --git a/scripts/spinner-privacy.test.mts b/scripts/spinner-privacy.test.mts
+new file mode 100644
+index 0000000..d2d34bc
+--- /dev/null
++++ b/scripts/spinner-privacy.test.mts
+@@ -0,0 +1,83 @@
++import assert from "node:assert/strict";
++import test, { mock } from "node:test";
++import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { register } from "node:module";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++
++import "./ts-resolve-loader.mjs";
++register("./ts-resolve-loader.mjs", import.meta.url);
++
++// Privacy mode: the working line may say what tool is running or show elapsed
++// time, but it must not print reasoning status or token counts.
++const agentDir = mkdtempSync(join(tmpdir(), "spinner-privacy-"));
++const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
++process.env.PI_CODING_AGENT_DIR = agentDir;
++writeFileSync(join(agentDir, "settings.json"), JSON.stringify({
++	spinnerShowThinking: false,
++	spinnerShowTokens: false,
++}));
++
++mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_800_000_000_000 });
++
++const themeModule = await import("../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js");
++themeModule.initTheme("dark", false);
++const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
++(await import("../extensions/spinner.ts")).default({
++	on: (event: string, handler: any) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
++	registerCommand() {},
++	registerShortcut() {},
++	getThinkingLevel: () => "medium",
++} as any);
++
++let working = "";
++const ctx = {
++	hasUI: true,
++	ui: {
++		theme: themeModule.theme,
++		setWorkingMessage: (message?: string) => { working = message ?? ""; },
++		setWorkingIndicator() {},
++		setStatus() {},
++		notify() {},
++	},
++};
++async function fire(event: string, payload: unknown = {}) {
++	for (const handler of handlers.get(event) ?? []) await handler(payload, ctx);
++}
++const update = (assistantMessageEvent: unknown) => fire("message_update", { assistantMessageEvent });
++const plain = () => working.replace(/\x1b\[[0-9;]*m/g, "");
++
++test.after(async () => {
++	await fire("agent_end", { messages: [] });
++	mock.timers.reset();
++	if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
++	else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
++	rmSync(agentDir, { recursive: true, force: true });
++});
++
++test("reasoning status and token counts never appear when disabled", async () => {
++	await fire("agent_start");
++	await fire("turn_start");
++	await update({ type: "thinking_start", contentIndex: 0 });
++	await update({ type: "thinking_delta", contentIndex: 0, delta: "x".repeat(400) });
++	mock.timers.tick(3_000);
++	await update({ type: "thinking_end", contentIndex: 0, content: "x".repeat(400) });
++	await update({ type: "text_start", contentIndex: 1 });
++	await update({ type: "text_delta", contentIndex: 1, delta: "Visible answer".repeat(20) });
++	await fire("message_end", { message: { role: "assistant", content: [], usage: { output: 777 } } });
++	mock.timers.tick(3_000);
++
++	const text = plain();
++	assert.ok(text.length > 0, "the working line still exists");
++	assert.doesNotMatch(text, /thinking|thought for|tokens/i, text);
++	assert.doesNotMatch(text, /medium effort/i, text);
++});
++
++test("tool activity and elapsed time remain available", async () => {
++	await fire("turn_start");
++	await fire("tool_execution_start", { toolCallId: "t1", toolName: "bash", args: { command: "echo hello" } });
++	assert.match(plain(), /Running echo hello/i);
++	mock.timers.tick(31_000);
++	assert.match(plain(), /\d+s/);
++	await fire("tool_execution_end", { toolCallId: "t1" });
++});
+diff --git a/scripts/thinking-off.test.mts b/scripts/thinking-off.test.mts
+new file mode 100644
+index 0000000..f360756
+--- /dev/null
++++ b/scripts/thinking-off.test.mts
+@@ -0,0 +1,100 @@
++import assert from "node:assert/strict";
++import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
++import { register } from "node:module";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import test from "node:test";
++
++import "./ts-resolve-loader.mjs";
++register("./ts-resolve-loader.mjs", import.meta.url);
++
++// thinkingMode "off": reasoning is neither streamed into the transcript nor
++// represented by a hidden "Thinking…" / "Thought for Xs" placeholder.
++process.env.COLORTERM = "truecolor";
++const agentDir = mkdtempSync(join(tmpdir(), "thinking-off-"));
++const previousAgentDir = process.env.PI_CODING_AGENT_DIR;
++process.env.PI_CODING_AGENT_DIR = agentDir;
++const settingsPath = join(agentDir, "settings.json");
++writeFileSync(settingsPath, JSON.stringify({ terminalTheme: false, thinkingMode: "off" }));
++
++const { AssistantMessageComponent } = await import("@earendil-works/pi-coding-agent");
++const { Container } = await import("@earendil-works/pi-tui");
++const themes = await import("../node_modules/@earendil-works/pi-coding-agent/dist/modes/interactive/theme/theme.js");
++themes.initTheme("dark", false);
++
++const tools = new Map<string, any>();
++const commands = new Map<string, any>();
++(await import("../extensions/index.ts")).default({
++	registerTool: (tool: any) => tools.set(tool.name, tool),
++	registerCommand: (name: string, command: any) => commands.set(name, command),
++	registerShortcut() {},
++	on() {},
++	getThinkingLevel: () => "off",
++	getAllTools: () => [...tools.values()],
++} as any);
++
++test.after(() => {
++	if (previousAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
++	else process.env.PI_CODING_AGENT_DIR = previousAgentDir;
++	rmSync(agentDir, { recursive: true, force: true });
++});
++
++const plain = (text: string) => text.replace(/\x1b\[[0-9;]*m|\x1b\][^\x07]*\x07/g, "").replace(/[\uE000\uE001]/g, "");
++const visible = (chat: any) => chat.render(100).map((line: string) => plain(line).trimEnd()).filter((line: string) => line.trim());
++
++function assistant(thought: string, extra: any[]) {
++	const message = {
++		role: "assistant",
++		content: [{ type: "thinking", thinking: thought }, ...extra],
++		stopReason: extra.some((block) => block.type === "toolCall") ? "toolUse" : "stop",
++	};
++	return new AssistantMessageComponent(message as any, true);
++}
++
++function chatWith(message: any) {
++	const chat = new Container();
++	chat.addChild(message);
++	return chat;
++}
++
++test("off removes reasoning text and every thinking summary row", () => {
++	const chat = chatWith(assistant("PRIVATE REASONING THAT MUST NOT RENDER", [{ type: "text", text: "The visible answer." }]));
++	const text = visible(chat).join("\n");
++	assert.match(text, /The visible answer\./);
++	assert.doesNotMatch(text, /PRIVATE REASONING/);
++	assert.doesNotMatch(text, /Thinking|Thought for/i);
++});
++
++test("off preserves tool-call messages without exposing their reasoning", () => {
++	const call = { type: "toolCall", id: "1", name: "read", arguments: { path: "a.ts" } };
++	const component = assistant("PRIVATE TOOL REASONING", [call]) as any;
++	assert.equal(component.hasToolCalls, true);
++	const text = visible(chatWith(component)).join("\n");
++	assert.doesNotMatch(text, /PRIVATE TOOL REASONING/);
++	assert.doesNotMatch(text, /Thinking|Thought for/i);
++});
++
++test("switching off and back to live updates an existing transcript", async () => {
++	const chat = chatWith(assistant("PRIVATE REASONING", [{ type: "text", text: "Visible." }]));
++	assert.doesNotMatch(visible(chat).join("\n"), /PRIVATE REASONING|Thinking|Thought for/i);
++
++	const handler = commands.get("cc-tools").handler;
++	const ctx = { hasUI: true, ui: { notify() {}, setToolsExpanded() {}, getToolsExpanded: () => false } };
++	await handler("thinking live", ctx);
++	assert.match(visible(chat).join("\n"), /Thought for|Thinking/i);
++
++	await handler("thinking off", ctx);
++	const text = visible(chat).join("\n");
++	assert.match(text, /Visible\./);
++	assert.doesNotMatch(text, /PRIVATE REASONING|Thinking|Thought for/i);
++});
++
++test("spinner privacy commands persist their settings", async () => {
++	const handler = commands.get("cc-spinner").handler;
++	const ctx = { hasUI: true, ui: { notify() {}, theme: themes.theme } };
++	await handler("thinking off", ctx);
++	await handler("tokens off", ctx);
++	const settings = JSON.parse(readFileSync(settingsPath, "utf8"));
++	assert.equal(settings.spinnerShowThinking, false);
++	assert.equal(settings.spinnerShowTokens, false);
++});

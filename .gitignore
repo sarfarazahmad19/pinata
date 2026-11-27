@@ -1,0 +1,23 @@
+result
+result-*
+.direnv/
+
+node_modules/
+dist/
+*.log
+
+.pi/
+.local/
+.auth/
+auth.json
+auth.json.*
+sessions/
+trust.json
+mcp-cache.json
+models-store.json
+
+# Keep accidental secret files out of the repository.
+.env
+.env.*
+!.env.example
+!.env.sample

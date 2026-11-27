@@ -1,0 +1,22 @@
+{
+  "mode": "default",
+  "protectedPaths": [
+    "~/.ssh",
+    "~/.aws",
+    "~/.gnupg",
+    "~/.gpg",
+    "~/.bashrc",
+    "~/.bash_profile",
+    "~/.profile",
+    "~/.zshrc",
+    "~/.zprofile",
+    "~/.config/git/credentials",
+    "~/.netrc",
+    "~/.npmrc",
+    "~/.docker/config.json",
+    "~/.kube/config",
+    "~/.pi/agent/auth.json",
+    "~/.local/state/pi-wdir/agent/auth.json",
+    "~/.local/state/pinata/agent/auth.json"
+  ]
+}

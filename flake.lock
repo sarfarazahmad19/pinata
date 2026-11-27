@@ -1,0 +1,63 @@
+{
+  "nodes": {
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1795234589,
+        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pi-claude-code-ui": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795015163,
+        "narHash": "sha256-fghlFtQsjWySYKyuLtH04xC31jvFXlHuPMWizfrZICQ=",
+        "owner": "FammasMaz",
+        "repo": "pi-cc-tools",
+        "rev": "c3062946d10a36a090be4c9afbd574dd8090a285",
+        "type": "github"
+      },
+      "original": {
+        "owner": "FammasMaz",
+        "repo": "pi-cc-tools",
+        "rev": "c3062946d10a36a090be4c9afbd574dd8090a285",
+        "type": "github"
+      }
+    },
+    "pi-permissions": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1774797294,
+        "narHash": "sha256-6JJZzlCKwQ/xzgf6zuCWCD/rZgbMGicZx+z0DVPsDDw=",
+        "owner": "rHedBull",
+        "repo": "pi-permissions",
+        "rev": "9bb9563623132abfbec559296aae88ec40102491",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rHedBull",
+        "repo": "pi-permissions",
+        "rev": "9bb9563623132abfbec559296aae88ec40102491",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "nixpkgs": "nixpkgs",
+        "pi-claude-code-ui": "pi-claude-code-ui",
+        "pi-permissions": "pi-permissions"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

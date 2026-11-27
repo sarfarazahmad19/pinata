@@ -1,0 +1,13 @@
+diff --git a/extensions/index.ts b/extensions/index.ts
+index 5747072..9453506 100644
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -401,7 +401,7 @@ export default async function (pi: ExtensionAPI) {
+ 
+   // --- Keyboard shortcut: cycle modes ---
+ 
+-  pi.registerShortcut("ctrl+shift+p", {
++  pi.registerShortcut("shift+tab", {
+     description: "Cycle permission mode",
+     handler: async (ctx) => {
+       const idx = MODES.findIndex((m) => m.id === mode);

@@ -1,0 +1,60 @@
+#!@BASH@
+set -euo pipefail
+
+packages_dir="@PI_PACKAGES_DIR@"
+ui_dir="@PI_UI_DIR@"
+permissions_dir="@PI_PERMISSIONS_DIR@"
+extensions_dir="@PI_EXTENSIONS_DIR@"
+themes_dir="@PI_THEMES_DIR@"
+config_dir="@PI_CONFIG_DIR@"
+
+state_dir="${PINATA_STATE_DIR:-${PI_WDIR_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/pinata}}"
+agent_dir="$state_dir/agent"
+legacy_agent_dir="${PINATA_LEGACY_AGENT_DIR:-${PI_WDIR_LEGACY_AGENT_DIR:-$HOME/.pi/agent}}"
+
+mkdir -p "$agent_dir"
+
+link_if_missing() {
+  local source="$1"
+  local target="$2"
+  if [[ ! -e "$target" && ! -L "$target" ]]; then
+    ln -s "$source" "$target"
+  fi
+}
+
+render_template() {
+  local source="$1"
+  local target="$2"
+  sed \
+    -e "s|@PI_PACKAGES_DIR[@]|$packages_dir|g" \
+    -e "s|@PI_UI_DIR[@]|$ui_dir|g" \
+    -e "s|@PI_PERMISSIONS_DIR[@]|$permissions_dir|g" \
+    -e "s|@PI_THEMES_DIR[@]|$themes_dir|g" \
+    "$source" > "$target.tmp"
+  mv "$target.tmp" "$target"
+}
+
+# Immutable resources are linked into the writable runtime directory.
+link_if_missing "$extensions_dir" "$agent_dir/extensions"
+link_if_missing "$themes_dir" "$agent_dir/themes"
+
+# Preserve existing credentials, sessions, and trust without copying secrets.
+link_if_missing "$legacy_agent_dir/auth.json" "$agent_dir/auth.json"
+link_if_missing "$legacy_agent_dir/sessions" "$agent_dir/sessions"
+link_if_missing "$legacy_agent_dir/trust.json" "$agent_dir/trust.json"
+
+render_template "$config_dir/settings.json.template" "$agent_dir/settings.json"
+render_template "$config_dir/mcp.json.template" "$agent_dir/mcp.json"
+
+cp "$config_dir/keybindings.json" "$agent_dir/keybindings.json.tmp"
+mv "$agent_dir/keybindings.json.tmp" "$agent_dir/keybindings.json"
+cp "$config_dir/models.json" "$agent_dir/models.json.tmp"
+mv "$agent_dir/models.json.tmp" "$agent_dir/models.json"
+cp "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json.tmp"
+mv "$agent_dir/mcp-adapter.json.tmp" "$agent_dir/mcp-adapter.json"
+
+export PI_CODING_AGENT_DIR="$agent_dir"
+export PI_SKIP_VERSION_CHECK=1
+export PI_TELEMETRY=0
+
+exec "@PI_BIN@" "$@"
