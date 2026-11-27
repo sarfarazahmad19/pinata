@@ -81,10 +81,10 @@ export default function (pi: ExtensionAPI) {
 				render(width: number): string[] {
 					if (cachedWidth === width) return cachedLines;
 
-					const title = `${theme.style("Piñata", { fg: "accent", bold: true })}${theme.fg("dim", " · Claude-style Pi")}`;
+					const title = `${theme.style("Piñata", { fg: "accent", bold: true })}${theme.fg("dim", " · Opinionated Pi. Claude Code feel.")}`;
 					const lines =
 						width < 24
-							? ["🪅 Piñata", "Claude-style Pi"]
+							? ["🪅 Piñata", "Opinionated Pi. Claude Code feel."]
 							: [...renderMascot(theme), title];
 
 					cachedLines = lines.map((line) => truncateToWidth(line, width));

@@ -2,7 +2,7 @@
 
 **A Claude Code-inspired Pi distribution.**
 
-Piñata is a curated distribution of [Pi](https://github.com/earendil-works/pi) with a Claude Code-inspired interface and workflow. It pairs familiar visual language and interaction patterns with planning, permissions, tool use, memory, and session continuity—while keeping Pi itself open and extensible.
+Piñata is an opinionated Pi distribution with Claude Code’s look and feel—and extra batteries included. It pairs familiar visual language and interaction patterns with planning, permissions, tool use, memory, and session continuity—while keeping Pi itself open and extensible.
 
 A ready-to-run Pi setup for coding, planning, and remembering context.
 

@@ -3,7 +3,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 function showWelcome(ctx: ExtensionContext): void {
 	const model = ctx.model ? `${ctx.model.provider}/${ctx.model.id}` : "no model";
 	ctx.ui.notify(
-		`Piñata 🥧📦 — Claude-style Pi environment\n${model} · ${ctx.cwd}\n/help for commands`,
+		`Piñata 🥧📦 — opinionated Pi with a Claude Code feel\n${model} · ${ctx.cwd}\n/help for commands`,
 		"info",
 	);
 }
