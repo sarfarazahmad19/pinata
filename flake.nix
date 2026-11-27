@@ -274,7 +274,7 @@
                 ln -s "$TMPDIR/old-extensions" "$PI_WDIR_STATE_DIR/agent/extensions"
                 ${pi}/bin/pinata --version > /dev/null
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
-                jq -e '.theme == "claude-code-dark"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-memoria"))' \

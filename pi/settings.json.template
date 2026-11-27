@@ -13,8 +13,9 @@
   "thinkingMode": "off",
   "spinnerShowThinking": false,
   "spinnerShowTokens": true,
-  "theme": "claude-code-dark",
+  "theme": "tomorrow-night",
   "themes": [
+    "@PI_THEMES_DIR@/tomorrow-night.json",
     "@PI_THEMES_DIR@/claude-code-dark.json"
   ],
   "packages": [

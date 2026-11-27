@@ -53,18 +53,18 @@ Piñata installs a `pinata` executable, not a replacement `pi` executable.
 
 ## Themes
 
-The default theme is `claude-code-dark`. A Tomorrow Night palette is also bundled as `tomorrow-night`.
+The default theme is `tomorrow-night`. The Claude Code-inspired palette remains available as `claude-code-dark`.
 
-Select it for the current session:
+Switch to the Claude Code-inspired theme:
 
 ```text
-/theme tomorrow-night
+/theme claude-code-dark
 ```
 
 Preview before keeping it:
 
 ```text
-/theme-preview tomorrow-night
+/theme-preview claude-code-dark
 ```
 
 Or launch with it directly:
