@@ -35,13 +35,14 @@ function registerThemeCommand(pi: ExtensionAPI): void {
   pi.registerCommand("theme", {
     description: "Select and apply a Pi theme",
     getArgumentCompletions(prefix: string) {
-      return availableThemeNames
+      const matches = availableThemeNames
         .filter((name) => name.startsWith(prefix))
         .map((name) => ({
           value: name,
           label: name,
           description: `Apply ${name}`,
         }));
+      return matches.length > 0 ? matches : null;
     },
     async handler(args: string, ctx: ExtensionContext) {
       if (!ctx.hasUI) {
@@ -67,7 +68,7 @@ function registerThemeCommand(pi: ExtensionAPI): void {
       }
 
       if (!names.includes(selected)) {
-        ctx.ui.notify(`Theme "${selected}" not found. Available: ${names.join(", ")}`, "error");
+        ctx.ui.notify(`Theme "${selected}" not found. Use /theme to choose an installed theme.`, "error");
         return;
       }
 
