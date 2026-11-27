@@ -365,14 +365,23 @@
                 ${pi}/bin/pinata -p --no-session "/memory stats" > /dev/null
                 ${pi}/bin/pinata -p --no-session "/mnemopi" > /dev/null
                 ${pi}/bin/pinata -p --no-session "/session-title status" > /dev/null
-                rm "$PI_WDIR_STATE_DIR/agent/extensions"
+                rm -rf "$PI_WDIR_STATE_DIR/agent/extensions"
                 ln -s "$TMPDIR/old-extensions" "$PI_WDIR_STATE_DIR/agent/extensions"
                 ${pi}/bin/pinata --version > /dev/null
+                test -d "$PI_WDIR_STATE_DIR/agent/extensions"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/extensions"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
+                test -L "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi/core.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/peer-messaging.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/peers/broker.mjs"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/guardrails.json"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/extensions/guardrails.json"
+                test -w "$PI_WDIR_STATE_DIR/agent/extensions/guardrails.json"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
+                test -w "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
                 jq -e '.mode == "fullAuto"' "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json" > /dev/null
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataFooter.sessionTitlePosition == "left"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null

@@ -70,9 +70,57 @@ copy_config() {
   mv -f "$tmp" "$target"
 }
 
+sync_extensions() {
+  local source_dir="$1"
+  local target_dir="$2"
+  local source target base current
+
+  # Migrate old layout: agent/extensions -> /nix/store/... (symlink)
+  if [[ -L "$target_dir" || ( -e "$target_dir" && ! -d "$target_dir" ) ]]; then
+    rm -f "$target_dir"
+  fi
+  mkdir -p "$target_dir"
+
+  for source in "$source_dir"/*; do
+    [[ -e "$source" || -L "$source" ]] || continue
+    base="$(basename "$source")"
+    target="$target_dir/$base"
+
+    case "$base" in
+      *.json)
+        # Mutable extension config: seed from package, preserve runtime edits/migrations.
+        if [[ -L "$target" || ! -f "$target" ]]; then
+          rm -rf "$target"
+          copy_config "$source" "$target"
+        fi
+        ;;
+      *)
+        if [[ -L "$target" ]]; then
+          current="$(readlink "$target")"
+          [[ "$current" == "$source" ]] || ln -sfn "$source" "$target"
+        elif [[ ! -e "$target" ]]; then
+          ln -s "$source" "$target"
+        fi
+        ;;
+    esac
+  done
+
+  # Remove stale package-managed symlinks removed from a newer package.
+  for target in "$target_dir"/*; do
+    [[ -L "$target" ]] || continue
+    base="$(basename "$target")"
+    source="$source_dir/$base"
+    if [[ ! -e "$source" && ! -L "$source" ]]; then
+      rm -f "$target"
+    fi
+  done
+}
+
 # Immutable resources are linked into the writable runtime directory. Refresh
 # managed symlinks so package updates also reach existing Piñata state.
-link_resource "$extensions_dir" "$agent_dir/extensions"
+# Extensions are overlaid: code stays immutable, mutable *.json config is seeded
+# once and preserved so extensions can migrate/write runtime settings.
+sync_extensions "$extensions_dir" "$agent_dir/extensions"
 link_resource "$peers_dir" "$agent_dir/peers"
 link_resource "$themes_dir" "$agent_dir/themes"
 
