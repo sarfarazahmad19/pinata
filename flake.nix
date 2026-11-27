@@ -231,13 +231,13 @@
               touch "$out"
             '';
 
-          theme-preview = pkgs.runCommand "pinata-theme-preview"
+          theme = pkgs.runCommand "pinata-theme"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
-              env.THEME_PREVIEW_EXTENSION = "${./pi/extensions/theme-preview.ts}";
+              env.THEME_EXTENSION = "${./pi/extensions/theme.ts}";
             }
             ''
-              node --experimental-strip-types --test ${./checks/theme-preview.test.mts}
+              node --experimental-strip-types --test ${./checks/theme.test.mts}
               touch "$out"
             '';
 

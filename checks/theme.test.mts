@@ -7,13 +7,13 @@ const fakePi = {
   registerCommand(name: string, command: any) { commands.set(name, command); },
   on(event: string, handler: any) { handlers.set(event, [...(handlers.get(event) ?? []), handler]); },
 };
-const extensionPath = process.env.THEME_PREVIEW_EXTENSION;
-assert.ok(extensionPath, "THEME_PREVIEW_EXTENSION must point to the extension");
+const extensionPath = process.env.THEME_EXTENSION;
+assert.ok(extensionPath, "THEME_EXTENSION must point to the extension");
 (await import(extensionPath)).default(fakePi as any);
 
 let current = "dark";
 let selection: string | undefined;
-let keep = false;
+let confirmCalls = 0;
 const applied: string[] = [];
 const notices: Array<{ message: string; type?: string }> = [];
 const ctx = {
@@ -35,7 +35,7 @@ const ctx = {
     async select(_title: string, choices: string[]) {
       return selection ? choices.find((choice) => choice === selection || choice.startsWith(`${selection} `)) : undefined;
     },
-    async confirm() { return keep; },
+    async confirm() { confirmCalls += 1; return true; },
     notify(message: string, type?: string) { notices.push({ message, type }); },
   },
 };
@@ -46,22 +46,30 @@ async function sessionStart() {
 
 test.before(sessionStart);
 
+test("registers only the direct /theme command", () => {
+  assert.deepEqual([...commands.keys()], ["theme"]);
+});
+
 test("/theme applies a named theme immediately", async () => {
   current = "dark";
   applied.length = 0;
+  confirmCalls = 0;
   await commands.get("theme").handler("light", ctx);
   assert.deepEqual(applied, ["light"]);
   assert.equal(current, "light");
+  assert.equal(confirmCalls, 0);
   assert.ok(notices.some((notice) => notice.message === "Theme: light" && notice.type === "success"));
 });
 
 test("/theme with no argument opens the selector", async () => {
   current = "dark";
   applied.length = 0;
+  confirmCalls = 0;
   selection = "claude-code-dark";
   await commands.get("theme").handler("", ctx);
   selection = undefined;
   assert.deepEqual(applied, ["claude-code-dark"]);
+  assert.equal(confirmCalls, 0);
 });
 
 test("/theme rejects unknown names", async () => {
@@ -72,26 +80,7 @@ test("/theme rejects unknown names", async () => {
   assert.ok(notices.some((notice) => notice.type === "error" && notice.message.includes('Theme "missing" not found')));
 });
 
-test("/theme-preview restores the actual previous theme when declined", async () => {
-  current = "claude-code-dark";
-  applied.length = 0;
-  keep = false;
-  await commands.get("theme-preview").handler("light", ctx);
-  assert.deepEqual(applied, ["light", "claude-code-dark"]);
-  assert.equal(current, "claude-code-dark");
-});
-
-test("/theme-preview keeps the selected theme when accepted", async () => {
-  current = "dark";
-  applied.length = 0;
-  keep = true;
-  await commands.get("theme-preview").handler("light", ctx);
-  assert.deepEqual(applied, ["light"]);
-  assert.equal(current, "light");
-  keep = false;
-});
-
-test("theme commands complete installed theme names", () => {
+test("/theme completes installed theme names", () => {
   assert.deepEqual(
     commands.get("theme").getArgumentCompletions("cl").map((item: any) => item.value),
     ["claude-code-dark"],
@@ -101,7 +90,7 @@ test("theme commands complete installed theme names", () => {
     ["tomorrow-night"],
   );
   assert.deepEqual(
-    commands.get("theme-preview").getArgumentCompletions("l").map((item: any) => item.value),
+    commands.get("theme").getArgumentCompletions("l").map((item: any) => item.value),
     ["light"],
   );
 });

@@ -21,7 +21,7 @@ A ready-to-run Pi setup for coding, planning, and remembering context.
 - Plan mode for read-only exploration before implementation
 - Local SQLite memory with FTS5 search and past-session recall—no daemon or cloud service
 - Flexible provider routing, OpenAI-compatible/local providers, and MCP support
-- Custom keybindings, `/theme` selection, `/theme-preview`, and lightweight diagnostics
+- Custom keybindings, `/theme` selection, and lightweight diagnostics
 
 ## Quick start
 
@@ -61,16 +61,10 @@ Switch to the Claude Code-inspired theme:
 /theme claude-code-dark
 ```
 
-Preview before keeping it:
-
-```text
-/theme-preview claude-code-dark
-```
-
-Or launch with it directly:
+Or launch with a theme for one session:
 
 ```bash
-nix run .#pinata -- --use-theme tomorrow-night
+nix run .#pinata -- --use-theme claude-code-dark
 ```
 
 ## Your data

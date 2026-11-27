@@ -1,8 +1,7 @@
 /**
- * Theme selection and preview.
+ * Theme selection.
  *
- * /theme [name]         Select and apply a theme immediately.
- * /theme-preview [name] Preview a theme, then keep it or restore the previous one.
+ * /theme [name] Select and apply a theme immediately.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -32,21 +31,21 @@ function applyTheme(ctx: ExtensionContext, name: string): boolean {
   return true;
 }
 
-function registerThemeCommand(pi: ExtensionAPI, command: "theme" | "theme-preview", preview: boolean): void {
-  pi.registerCommand(command, {
-    description: preview ? "Preview a theme and choose whether to keep it" : "Select and apply a Pi theme",
+function registerThemeCommand(pi: ExtensionAPI): void {
+  pi.registerCommand("theme", {
+    description: "Select and apply a Pi theme",
     getArgumentCompletions(prefix: string) {
       return availableThemeNames
         .filter((name) => name.startsWith(prefix))
         .map((name) => ({
           value: name,
           label: name,
-          description: preview ? `Preview ${name}` : `Apply ${name}`,
+          description: `Apply ${name}`,
         }));
     },
     async handler(args: string, ctx: ExtensionContext) {
       if (!ctx.hasUI) {
-        ctx.ui.notify(`/${command} requires an interactive UI`, "error");
+        ctx.ui.notify("/theme requires an interactive UI", "error");
         return;
       }
 
@@ -72,23 +71,9 @@ function registerThemeCommand(pi: ExtensionAPI, command: "theme" | "theme-previe
         return;
       }
 
-      const previous = currentThemeName(ctx);
       if (!applyTheme(ctx, selected)) return;
 
-      if (!preview) {
-        ctx.ui.notify(`Theme: ${selected}`, "success");
-        return;
-      }
-
-      ctx.ui.notify(`Previewing: ${selected}`, "info");
-      const keep = await ctx.ui.confirm(`Theme: ${selected}`, "Keep it?");
-      if (keep) {
-        ctx.ui.notify(`Theme saved: ${selected}`, "success");
-        return;
-      }
-
-      if (previous && previous !== selected) applyTheme(ctx, previous);
-      ctx.ui.notify(previous ? `Reverted to ${previous}` : "Theme preview closed", "info");
+      ctx.ui.notify(`Theme: ${selected}`, "success");
     },
   });
 }
@@ -97,6 +82,5 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_start", (_event, ctx) => {
     availableThemeNames = themeNames(ctx);
   });
-  registerThemeCommand(pi, "theme", false);
-  registerThemeCommand(pi, "theme-preview", true);
+  registerThemeCommand(pi);
 }
