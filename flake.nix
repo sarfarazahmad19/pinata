@@ -312,6 +312,19 @@
               touch "$out"
             '';
 
+          persist-model-default = pkgs.runCommand "pinata-persist-model-default"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+            }
+            ''
+              mkdir -p "$TMPDIR/test"
+              cp ${./pi/extensions/persist-model-default.ts} "$TMPDIR/test/persist-model-default.ts"
+              ln -s ${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules "$TMPDIR/test/node_modules"
+              MODEL_DEFAULT_EXTENSION="$TMPDIR/test/persist-model-default.ts" \
+                node --experimental-strip-types --test ${./checks/persist-model-default.test.mts}
+              touch "$out"
+            '';
+
           safe-tmp-delete = pkgs.runCommand "pinata-safe-tmp-delete"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
@@ -387,6 +400,14 @@
                 jq -e '.packages | any(endswith("/pi-session-title"))' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.maxTokens >= 512 and .thinkingLevel == "minimal"' "$PI_WDIR_STATE_DIR/agent/pi-session-title.json" > /dev/null
                 jq -e '.pinataMnemopi.enabled == true and .pinataMnemopi.scope == "project" and .pinataMnemopi.extract == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                # Model picks live in a writable extension config; settings.json stays
+                # template-owned on every launch.
+                test -L "$PI_WDIR_STATE_DIR/agent/extensions/persist-model-default.ts"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json"
+                test ! -L "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json"
+                test -w "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json"
+                jq -e '.enabled == true and .provider == null and .model == null' "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json" > /dev/null
+                jq -e '.defaultProvider == "opencode-go" and .defaultModel == "hungerg-free"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
                 export PINATA_MNEMOPI_DIR="$TMPDIR/mnemopi"
