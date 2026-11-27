@@ -1,0 +1,12 @@
+diff --git a/extensions/index.ts b/extensions/index.ts
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -331,5 +331,5 @@ export default async function (pi: ExtensionAPI) {
+ 
+   function updateStatus(ctx: { ui: { setStatus: (id: string, text: string | undefined) => void } }) {
+     const m = MODES.find((m) => m.id === mode)!;
+-    const arrows = mode === "bypassPermissions" ? "⏵⏵⏵⏵" : mode === "fullAuto" ? "⏵⏵⏵" : mode === "acceptEdits" ? "⏵⏵" : "⏵";
++    const arrows = "⏵⏵";
+     ctx.ui.setStatus("permissions", `${arrows} ${m.label}`);
+   }
+

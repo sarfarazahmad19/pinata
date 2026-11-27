@@ -54,8 +54,8 @@
         pi-permissions = pkgs.callPackage ./nix/packages/pi-permissions.nix {
           pi-permissions-src = piPermissionsSource;
           pi-permissions-patches = [
-            ./patches/pi-permissions-shift-tab.patch
             ./patches/pi-permissions-agent-dir.patch
+            ./patches/pi-permissions-status-arrows.patch
           ];
         };
         pinata = pkgs.callPackage ./nix/packages/pinata.nix {
