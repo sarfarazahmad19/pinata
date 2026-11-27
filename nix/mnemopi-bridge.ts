@@ -3,6 +3,9 @@ import { createHash } from "node:crypto";
 import { rmSync } from "node:fs";
 
 type Scope = "project" | "global" | "tagged";
+type ClearTarget = "project" | "global" | "all";
+
+const GLOBAL_BANK = "pinata-global";
 
 interface BridgeRequest {
 	command: "remember" | "recall" | "context" | "get" | "snapshot" | "stats" | "diagnose" | "forget" | "update" | "invalidate" | "sleep" | "clear";
@@ -18,6 +21,7 @@ interface BridgeRequest {
 	metadata?: Record<string, unknown>;
 	extract?: boolean;
 	scope?: Scope;
+	clearTarget?: ClearTarget;
 	bank?: string;
 }
 
@@ -65,10 +69,17 @@ async function main(): Promise<void> {
 
 	const cwd = input.cwd || process.cwd();
 	const scope: Scope = input.scope || "project";
-	const globalBank = "pinata-global";
+	const globalBank = GLOBAL_BANK;
 	const bank = scope === "global" ? globalBank : input.bank || projectBank(cwd);
 	const memory = makeMemory(bank);
 	const globalMemory = scope === "tagged" && bank !== globalBank ? makeMemory(globalBank) : undefined;
+	let closed = false;
+	const closeAll = () => {
+		if (closed) return;
+		closed = true;
+		memory.close();
+		globalMemory?.close();
+	};
 
 	try {
 		switch (input.command) {
@@ -144,25 +155,31 @@ async function main(): Promise<void> {
 				break;
 			}
 			case "clear": {
-				const databases = [memory.getStats().database];
-				if (globalMemory) databases.push(globalMemory.getStats().database);
-				memory.close();
-				globalMemory?.close();
+				const target: ClearTarget = input.clearTarget || "project";
+				const banks = target === "all"
+					? [projectBank(cwd), globalBank]
+					: [target === "global" ? globalBank : projectBank(cwd)];
+				const databases = new Set<string>();
+				closeAll();
+				for (const targetBank of banks) {
+					const bankMemory = makeMemory(targetBank);
+					databases.add(bankMemory.getStats().database);
+					bankMemory.close();
+				}
 				for (const database of databases) {
 					if (!database || database === ":memory:") continue;
 					for (const suffix of ["", "-wal", "-shm", "-journal"]) {
 						rmSync(`${database}${suffix}`, { force: true });
 					}
 				}
-				output({ ok: true, bank, scope, cleared: true });
+				output({ ok: true, bank, scope, cleared: true, target, banks });
 				break;
 			}
 			default:
 				throw new Error(`unknown command: ${(input as { command: string }).command}`);
 		}
 	} finally {
-		memory.close();
-		globalMemory?.close();
+		closeAll();
 	}
 }
 

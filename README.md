@@ -83,7 +83,7 @@ PINATA_STATE_DIR=/path/to/state nix run . --
 
 On first launch, Piñata can link existing credentials, sessions, and trust data from `~/.pi/agent`. Credentials are never copied into the repository or Nix store, and memory persists across launches and updates.
 
-Mnemopi runs as a pinned Bun sidecar under `~/.local/state/pinata/agent/mnemopi/`. Piñata recalls project memory on the first turn, persists that recall for resume/fork, re-injects it during compaction, retains captured turns every four completed turns, and flushes an unfinished tail on shutdown.
+Mnemopi runs as a pinned Bun sidecar under `~/.local/state/pinata/agent/mnemopi/`. Piñata recalls project memory on the first turn, persists that recall for resume/fork, re-injects the active memory block into each model call, retains captured turns every four completed turns, and flushes an unfinished tail on shutdown.
 
 Use `/memory view|stats|diagnose|queue|sync|clear` or the `mnemopi_recall`, `mnemopi_remember`, `mnemopi_learn`, `mnemopi_read`, `mnemopi_edit`, `mnemopi_forget`, `mnemopi_reflect`, and `mnemopi_stats` tools.
 
@@ -105,7 +105,7 @@ Project-local configuration lives in `.pi/settings.json`:
 }
 ```
 
-`scope` accepts `project`, `global`, or `tagged` (project writes plus global recall). An empty `models` list uses the active Pi model; configured models are tried in order for provider-neutral extraction. Set `enabled` to `false` to disable memory.
+`scope` accepts `project`, `global`, or `tagged` (project writes plus global recall). An empty `models` list uses the active Pi model; configured models are tried in order, then the active model is used as a fallback. Set `enabled` to `false` to disable memory. Settings are read at session start, so restart after changing them.
 
 Optional OpenAI-compatible embeddings can be enabled through environment variables:
 
@@ -116,6 +116,18 @@ export PINATA_MNEMOPI_EMBEDDING_API_KEY=...
 ```
 
 Without those variables, memory stays FTS-only.
+
+Memory is stored as plaintext SQLite under the state directory. Redaction removes private blocks and common token formats before anything is retained, but it is pattern-based, not a guarantee. Do not store secrets in memory.
+
+Clear memory explicitly by scope:
+
+```text
+/memory clear            # current project only
+/memory clear global     # shared bank used by every project
+/memory clear all        # both, after a second confirmation
+```
+
+`/memory clear` never touches the global bank unless `global` or `all` is named.
 
 ## Use Piñata in your own flake
 

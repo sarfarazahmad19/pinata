@@ -237,6 +237,16 @@
               touch "$out"
             '';
 
+          mnemopi-core = pkgs.runCommand "pinata-mnemopi-core"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.MNEMOPI_CORE = "${./pi/extensions/mnemopi/core.ts}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/mnemopi-core.test.mts}
+              touch "$out"
+            '';
+
           theme = pkgs.runCommand "pinata-theme"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
@@ -283,6 +293,7 @@
                 ${pi}/bin/pinata --version > /dev/null
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/startup-message.ts"
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi.ts"
+                test -f "$PI_WDIR_STATE_DIR/agent/extensions/mnemopi/core.ts"
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataMnemopi.enabled == true and .pinataMnemopi.scope == "project" and .pinataMnemopi.extract == true' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-memoria") | not)' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
@@ -299,6 +310,10 @@
                 printf '%s' '{"command":"remember","cwd":"/work/project","content":"Global preference","scope":"global","extract":false}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/global.json"
                 printf '%s' '{"command":"recall","cwd":"/work/project","query":"preference","scope":"tagged","limit":8}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/tagged.json"
                 jq -e '.ok == true and (.results | length == 1)' "$TMPDIR/tagged.json" > /dev/null
+                printf '%s' '{"command":"clear","cwd":"/work/project","clearTarget":"project"}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/clear.json"
+                jq -e '.ok == true and .target == "project" and (.banks | length == 1)' "$TMPDIR/clear.json" > /dev/null
+                printf '%s' '{"command":"recall","cwd":"/work/project","query":"preference","scope":"tagged","limit":8}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/tagged-after.json"
+                jq -e '.ok == true and (.results | length == 1)' "$TMPDIR/tagged-after.json" > /dev/null
                 printf '%s' '{"command":"diagnose","cwd":"/work/project"}' | ${piPackages.mnemopi}/bin/pinata-mnemopi > "$TMPDIR/diagnose.json"
                 jq -e '.ok == true and (.stats.database | contains("mnemopi.db"))' "$TMPDIR/diagnose.json" > /dev/null
                 touch "$out"
