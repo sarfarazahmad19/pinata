@@ -35,6 +35,13 @@
     "enabled": true,
     "retainEveryTurns": 4,
     "recallLimit": 8,
-    "maxCharacters": 12000
+    "maxCharacters": 12000,
+    "scope": "project",
+    "models": [],
+    "extract": true,
+    "relevance": "off",
+    "polyphonicRecall": false,
+    "enhancedRecall": false,
+    "proactiveLinking": false
   }
 }

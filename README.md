@@ -83,7 +83,39 @@ PINATA_STATE_DIR=/path/to/state nix run . --
 
 On first launch, Piñata can link existing credentials, sessions, and trust data from `~/.pi/agent`. Credentials are never copied into the repository or Nix store, and memory persists across launches and updates.
 
-Mnemopi runs as a pinned Bun sidecar under `~/.local/state/pinata/agent/mnemopi/`. Piñata recalls relevant project memory on the first turn and retains captured turns every four user turns. Use `/mnemopi` for stats/consolidation or the `mnemopi_recall`, `mnemopi_remember`, `mnemopi_forget`, and `mnemopi_stats` tools. Set `pinataMnemopi.enabled` to `false` in a project-local `.pi/settings.json` to disable it.
+Mnemopi runs as a pinned Bun sidecar under `~/.local/state/pinata/agent/mnemopi/`. Piñata recalls project memory on the first turn, persists that recall for resume/fork, re-injects it during compaction, retains captured turns every four completed turns, and flushes an unfinished tail on shutdown.
+
+Use `/memory view|stats|diagnose|queue|sync|clear` or the `mnemopi_recall`, `mnemopi_remember`, `mnemopi_learn`, `mnemopi_read`, `mnemopi_edit`, `mnemopi_forget`, `mnemopi_reflect`, and `mnemopi_stats` tools.
+
+Project-local configuration lives in `.pi/settings.json`:
+
+```json
+{
+  "pinataMnemopi": {
+    "enabled": true,
+    "retainEveryTurns": 4,
+    "scope": "project",
+    "models": ["opencode-go/hungerg-free"],
+    "extract": true,
+    "relevance": "off",
+    "polyphonicRecall": false,
+    "enhancedRecall": false,
+    "proactiveLinking": false
+  }
+}
+```
+
+`scope` accepts `project`, `global`, or `tagged` (project writes plus global recall). An empty `models` list uses the active Pi model; configured models are tried in order for provider-neutral extraction. Set `enabled` to `false` to disable memory.
+
+Optional OpenAI-compatible embeddings can be enabled through environment variables:
+
+```bash
+export PINATA_MNEMOPI_EMBEDDING_BASE_URL=https://api.openai.com/v1
+export PINATA_MNEMOPI_EMBEDDING_MODEL=text-embedding-3-small
+export PINATA_MNEMOPI_EMBEDDING_API_KEY=...
+```
+
+Without those variables, memory stays FTS-only.
 
 ## Use Piñata in your own flake
 
