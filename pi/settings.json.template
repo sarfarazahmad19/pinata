@@ -11,6 +11,7 @@
   },
   "hideThinkingBlock": true,
   "thinkingMode": "off",
+  "showHardwareCursor": true,
   "spinnerShowThinking": false,
   "spinnerShowTokens": true,
   "theme": "tomorrow-night",
