@@ -1,10 +1,10 @@
 # Piñata 🥧📦
 
-**All your Pi goodies in one immutable crate.**
+**A Claude Code-style harness for Pi.**
 
-Piñata brings the Claude Code experience to Pi: the familiar visual language and interaction model, paired with comparable workflows for planning, permissions, tool use, memory, and session continuity. It delivers that experience as a polished, reproducible Nix package—without giving up Pi’s openness or extensibility.
+Piñata brings the familiar Claude Code visual language and interaction model to Pi, paired with comparable workflows for planning, permissions, tool use, memory, and session continuity. It keeps Pi open and extensible while giving you a polished, ready-to-run coding environment.
 
-No manual installs. No drifting extension versions. No machine-specific paths.
+A curated setup for coding, planning, and remembering context.
 
 <p align="center">
   <img src="docs/images/pinata-thinking.png" alt="Piñata showing live thinking, tool progress, and compact footer" width="1000">
@@ -12,42 +12,14 @@ No manual installs. No drifting extension versions. No machine-specific paths.
 
 ## What’s inside
 
-### A cleaner coding interface
-
-- Claude-style dark theme with warm orange and neutral tones
-- Grouped tool cards, syntax-highlighted output, and diff rendering
-- Compact one-line footer with permission mode, location, model, context, and token usage
-- Thinking and spinner privacy controls
-- Custom keybindings, theme preview, and ping utilities
-
-### Safer automation
-
-- Shell AST-based guardrails for dangerous commands
-- Permission modes for interactive approval, accepted edits, full auto, or bypass
-- Protected sensitive paths and catastrophic-command blocking
-- Shift+Tab permission-mode switching
-
-### Planning and control
-
+- Claude-style dark theme with grouped tool cards, syntax-highlighted output, and diff rendering
+- Compact footer with permission mode, location, model, context, and token usage
+- Live thinking display plus spinner and privacy controls
+- Shell guardrails, permission modes, and Shift+Tab mode switching
 - Plan mode for read-only exploration before implementation
-- Session status and lightweight diagnostics
-- MCP adapter support for additional tool servers
-
-### Local persistent memory
-
-Piñata includes `pi-memoria`, a local SQLite memory layer with FTS5 search.
-
-- Remembers durable facts, preferences, decisions, and project conventions
-- Searches previous Pi sessions with file and line citations
-- Supports capped hot-memory rules that apply from the first prompt
-- Uses Node’s built-in SQLite support
-- Requires no daemon, cloud service, embedding model, or native SQLite addon
-
-### Flexible model access
-
-- Bundled model/provider routing through `pi-free`
-- OpenAI-compatible and local provider support
-- MCP integration through `pi-mcp-adapter`
+- Local SQLite memory with FTS5 search and past-session recall—no daemon or cloud service
+- Flexible provider routing, OpenAI-compatible/local providers, and MCP support
+- Custom keybindings, theme preview, and lightweight diagnostics
 
 ## Quick start
 
