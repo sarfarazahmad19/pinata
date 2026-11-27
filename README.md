@@ -1,5 +1,17 @@
 # Piñata 🥧📦
 
+```
+   \   |   /
+    \  |  /
+   .-+-+--.
+  /   |    \
+ |    +     |
+ |  +   +   |
+  \   +    /
+   '-+--+'
+      |
+```
+
 **Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
 
 <p align="center">
@@ -14,23 +26,45 @@ It installs as `pinata`, not `pi`, keeps its own state directory, links your exi
 
 ## What’s inside
 
-Design references are **Claude Code** (interaction model) and **Oh My Pi** (approval ergonomics, memory engine). Every row names the upstream it comes from — little here is invented; the glue around it is.
+Design references are **Claude Code** (interaction model) and **Oh My Pi** (approval ergonomics, memory engine). Every item names the upstream it comes from — little here is invented; the glue around it is.
+
+### Interface
 
 | What you get | Where it comes from |
 |---|---|
 | Grouped tool cards, syntax-highlighted args, real diffs, live thinking with `Thought for Ns` | `pi-claude-code-ui` (pi-cc-tools), Claude Code’s transcript |
 | One-line footer: mode, peers, branch, title, model, context, memory, tokens — `/compact-footer` | Claude Code’s status line, `compact-footer.ts` |
+| `tomorrow-night` (default) and `claude-code-dark` — `/theme` | Pi’s pre-0.13 palette; Claude Code’s palette |
+
+### Approvals and safety
+
+| What you get | Where it comes from |
+|---|---|
 | `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches | Claude Code’s modes via `pi-permissions`, which adds `fullAuto` |
 | Catastrophic commands, shell tricks, and protected paths blocked in every mode | `@aliou/pi-guardrails` |
 | `/plan` — read-only exploration until you approve | `@narumitw/pi-plan-mode`, Claude Code’s Plan mode |
-| Sessions title themselves and sync the terminal tab | `@oipsanthony/pi-session-title`, like Claude Code |
-| Your model pick survives restarts — `/model`, `Ctrl+P` | Claude Code behavior, `persist-model-default.ts` |
-| Project memory: recall, retention every 4 turns, 8 `mnemopi_*` tools, local SQLite — `/memory` | `@oh-my-pi/pi-mnemopi` engine, wired up by our bridge and retention hooks |
-| Sessions on one machine discover and message each other — `/peers` | `claude-peers`, ported to Pi |
-| Free-provider catalog, local/OpenAI-compatible providers, lazy MCP proxy | `pi-free`, `pi-mcp-adapter` |
-| `tomorrow-night` (default) and `claude-code-dark` — `/theme` | Pi’s pre-0.13 palette; Claude Code’s palette |
 
 Not copied from Oh My Pi: its AST-level Bash analysis and cached per-directory grants. Piñata approximates them with pattern rules and session approvals.
+
+### Sessions and models
+
+| What you get | Where it comes from |
+|---|---|
+| Sessions title themselves and sync the terminal tab | `@oipsanthony/pi-session-title`, like Claude Code |
+| Your model pick survives restarts — `/model`, `Ctrl+P` | Claude Code behavior, `persist-model-default.ts` |
+
+### Memory and peers
+
+| What you get | Where it comes from |
+|---|---|
+| Project memory: recall, retention every 4 turns, 8 `mnemopi_*` tools, local SQLite — `/memory` | `@oh-my-pi/pi-mnemopi` engine, wired up by our bridge and retention hooks |
+| Sessions on one machine discover and message each other — `/peers` | `claude-peers`, ported to Pi |
+
+### Providers and MCP
+
+| What you get | Where it comes from |
+|---|---|
+| Free-provider catalog, local/OpenAI-compatible providers, lazy MCP proxy | `pi-free`, `pi-mcp-adapter` |
 
 ## Install
 
