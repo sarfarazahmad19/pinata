@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import net from "node:net";
@@ -21,14 +22,24 @@ async function freePort(): Promise<number> {
   return port;
 }
 
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const port = await freePort();
 const dir = mkdtempSync(join(tmpdir(), "pinata-peers-"));
 const dbPath = join(dir, "peers.sqlite");
+const fingerprint = createHash("sha256").update(dbPath).digest("hex").slice(0, 16);
 const child = spawn(process.execPath, [brokerPath], {
-  env: { ...process.env, PINATA_PEERS_PORT: String(port), PINATA_PEERS_DB: dbPath },
+  env: {
+    ...process.env,
+    PINATA_PEERS_PORT: String(port),
+    PINATA_PEERS_DB: dbPath,
+    PINATA_PEERS_BACKOFF_CAP: "1",
+    PINATA_PEERS_MAX_ATTEMPTS: "3",
+  },
   stdio: ["ignore", "ignore", "pipe"],
 });
 let token = "";
+let a: any;
+let b: any;
 
 async function api(path: string, body: unknown, authenticated = true): Promise<{ status: number; data: any }> {
   const response = await fetch(`http://127.0.0.1:${port}${path}`, {
@@ -49,7 +60,7 @@ test.before(async () => {
       const health = await response.json();
       if (health.service === "pinata-peers") break;
     } catch { /* not ready */ }
-    await new Promise((done) => setTimeout(done, 100));
+    await sleep(100);
   }
   token = readFileSync(`${dbPath}.token`, "utf8").trim();
 });
@@ -64,13 +75,22 @@ test.after(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-test("broker requires authentication", async () => {
+test("health exposes a state fingerprint and requires no auth", async () => {
+  const response = await fetch(`http://127.0.0.1:${port}/health`);
+  assert.equal(response.status, 200);
+  const health = await response.json();
+  assert.equal(health.service, "pinata-peers");
+  assert.equal(health.fingerprint, fingerprint);
+  assert.equal("peers" in health, false);
+});
+
+test("broker requires the shared token", async () => {
   const response = await api("/list-peers", { scope: "machine", cwd: "/tmp" }, false);
   assert.equal(response.status, 401);
 });
 
-test("registers peers and scopes discovery by directory and worktree repo key", async () => {
-  const a = await api("/register", {
+test("registers peers with per-session secrets and worktree repo keys", async () => {
+  const first = await api("/register", {
     pid: process.pid,
     cwd: "/tmp/project-a",
     git_root: "/tmp/project-a",
@@ -78,7 +98,7 @@ test("registers peers and scopes discovery by directory and worktree repo key", 
     tty: null,
     summary: "session A",
   });
-  const b = await api("/register", {
+  const second = await api("/register", {
     pid: process.ppid,
     cwd: "/tmp/project-b",
     git_root: "/tmp/project-b",
@@ -86,59 +106,84 @@ test("registers peers and scopes discovery by directory and worktree repo key", 
     tty: null,
     summary: "session B",
   });
-  assert.equal(a.status, 200);
-  assert.equal(b.status, 200);
-  assert.notEqual(a.data.id, b.data.id);
-  assert.match(a.data.name, /^pinata-/);
-  assert.match(b.data.name, /^pinata-/);
-  assert.notEqual(a.data.name, b.data.name);
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  a = first.data;
+  b = second.data;
+  assert.notEqual(a.id, b.id);
+  assert.match(a.secret, /^[0-9a-f]{32}$/);
+  assert.notEqual(a.secret, b.secret);
 
-  const machine = await api("/list-peers", { scope: "machine", cwd: "/tmp/project-a", exclude_id: a.data.id });
-  assert.deepEqual(machine.data.map((peer: any) => peer.id), [b.data.id]);
+  const listed = await api("/list-peers", { scope: "machine", cwd: "/tmp" });
+  assert.equal(listed.data.some((peer: any) => "secret" in peer), false, "secrets must never be listed");
 
-  const directory = await api("/list-peers", { scope: "directory", cwd: "/tmp/project-a", exclude_id: a.data.id });
+  const machine = await api("/list-peers", { scope: "machine", cwd: "/tmp/project-a", exclude_id: a.id });
+  assert.deepEqual(machine.data.map((peer: any) => peer.id), [b.id]);
+  const directory = await api("/list-peers", { scope: "directory", cwd: "/tmp/project-a", exclude_id: a.id });
   assert.deepEqual(directory.data, []);
-
-  const repo = await api("/list-peers", { scope: "repo", cwd: "/tmp/project-b", repo_key: "/tmp/main/.git", exclude_id: a.data.id });
-  assert.deepEqual(repo.data.map((peer: any) => peer.id), [b.data.id]);
+  const repo = await api("/list-peers", { scope: "repo", cwd: "/tmp/project-b", repo_key: "/tmp/main/.git", exclude_id: a.id });
+  assert.deepEqual(repo.data.map((peer: any) => peer.id), [b.id]);
 });
 
-test("messages remain pending until acknowledged", async () => {
-  const peers = await api("/list-peers", { scope: "machine", cwd: "/tmp" });
-  const a = peers.data.find((peer: any) => peer.cwd === "/tmp/project-a");
-  const b = peers.data.find((peer: any) => peer.cwd === "/tmp/project-b");
-  assert.ok(a && b);
+test("session operations reject a missing or wrong secret", async () => {
+  const heartbeat = await api("/heartbeat", { id: a.id });
+  assert.equal(heartbeat.status, 401);
+  const heartbeatBad = await api("/heartbeat", { id: a.id, secret: "nope" });
+  assert.equal(heartbeatBad.status, 401);
+  const poll = await api("/poll-messages", { id: a.id, secret: b.secret });
+  assert.equal(poll.status, 401);
+  const send = await api("/send-message", { from_id: a.id, to_id: b.id, text: "hi" });
+  assert.equal(send.status, 401);
+  const rename = await api("/set-name", { id: a.id, name: "x" });
+  assert.equal(rename.status, 401);
+});
 
-  const sent = await api("/send-message", { from_id: a.id, to_id: b.name, text: "hello peer" });
+test("delivery is acknowledged explicitly and backs off between retries", async () => {
+  const sent = await api("/send-message", { from_id: a.id, secret: a.secret, to_id: b.name, text: "hello peer" });
   assert.equal(sent.data.ok, true);
 
-  const first = await api("/poll-messages", { id: b.id });
+  const first = await api("/poll-messages", { id: b.id, secret: b.secret });
   assert.equal(first.data.messages.length, 1);
-  assert.equal(first.data.messages[0].delivered, 0);
   assert.equal(first.data.messages[0].attempts, 1);
 
-  const retry = await api("/poll-messages", { id: b.id });
-  assert.equal(retry.data.messages.length, 1, "unacknowledged messages are redelivered");
+  const tooSoon = await api("/poll-messages", { id: b.id, secret: b.secret });
+  assert.deepEqual(tooSoon.data.messages, [], "retries back off before redelivery");
+
+  await sleep(1100);
+  const retry = await api("/poll-messages", { id: b.id, secret: b.secret });
+  assert.equal(retry.data.messages.length, 1);
   assert.equal(retry.data.messages[0].attempts, 2);
 
-  const ack = await api("/ack-messages", { id: b.id, ids: [retry.data.messages[0].id] });
+  const ack = await api("/ack-messages", { id: b.id, secret: b.secret, ids: [retry.data.messages[0].id] });
   assert.equal(ack.data.acknowledged, 1);
-  const empty = await api("/poll-messages", { id: b.id });
+  await sleep(1100);
+  const empty = await api("/poll-messages", { id: b.id, secret: b.secret });
   assert.deepEqual(empty.data.messages, []);
 });
 
-test("peers can be renamed and addressed by name", async () => {
-  const peers = await api("/list-peers", { scope: "machine", cwd: "/tmp" });
-  const a = peers.data.find((peer: any) => peer.cwd === "/tmp/project-a");
-  const renamed = await api("/set-name", { id: a.id, name: "Poker Engine" });
-  assert.equal(renamed.data.name, "poker-engine");
-  const listed = await api("/list-peers", { scope: "machine", cwd: "/tmp" });
-  assert.ok(listed.data.some((peer: any) => peer.name === "poker-engine"));
+test("messages are dead-lettered after the attempt limit", async () => {
+  await api("/send-message", { from_id: a.id, secret: a.secret, to_id: b.id, text: "never acked" });
+  for (let attempt = 1; attempt < 3; attempt++) {
+    const polled = await api("/poll-messages", { id: b.id, secret: b.secret });
+    assert.equal(polled.data.messages.length, 1, `attempt ${attempt}`);
+    await sleep(1100);
+  }
+  const final = await api("/poll-messages", { id: b.id, secret: b.secret });
+  assert.deepEqual(final.data.messages, [], "message is dead-lettered, not returned");
 });
 
-test("dead peers are removed from discovery", async () => {
+test("peers can be renamed and names stay unique", async () => {
+  const renamed = await api("/set-name", { id: a.id, secret: a.secret, name: "Poker Engine" });
+  assert.equal(renamed.data.name, "poker-engine");
+  const collision = await api("/set-name", { id: b.id, secret: b.secret, name: "Poker Engine" });
+  assert.notEqual(collision.data.name, "poker-engine");
+  assert.match(collision.data.name, /^poker-engine-[0-9a-f]{4}$/);
+});
+
+test("dead peers are removed and recycled PIDs get a new identity", async () => {
+  const ghostPid = 999_999_999;
   const ghost = await api("/register", {
-    pid: 999_999_999,
+    pid: ghostPid,
     cwd: "/tmp/ghost",
     git_root: null,
     repo_key: null,
@@ -147,5 +192,17 @@ test("dead peers are removed from discovery", async () => {
   });
   assert.equal(ghost.status, 200);
   const listed = await api("/list-peers", { scope: "machine", cwd: "/tmp" });
-  assert.ok(!listed.data.some((peer: any) => peer.id === ghost.data.id));
+  assert.equal(listed.data.some((peer: any) => peer.id === ghost.data.id), false);
+
+  const recycled = await api("/register", {
+    pid: ghostPid,
+    cwd: "/tmp/ghost",
+    git_root: null,
+    repo_key: null,
+    tty: null,
+    summary: "ghost again",
+  });
+  assert.equal(recycled.status, 200);
+  assert.notEqual(recycled.data.id, ghost.data.id);
+  assert.notEqual(recycled.data.secret, ghost.data.secret);
 });

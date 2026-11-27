@@ -149,7 +149,13 @@ Piñata sessions on the same machine can discover each other and exchange messag
 
 The model can also use `list_peers`, `send_message`, `set_name`, `set_summary`, and `check_messages`. Peers receive Docker-style names such as `pinata-pts6`; rename one with `/peers name poker-engine`, then send with `/peers send poker-engine "status?"`. `/peers` excludes the current session; `/peers all` includes it. Inbound messages are delivered into the active session and acknowledged only after delivery.
 
-The broker listens on `127.0.0.1:7898`, stores its SQLite database and private token beneath the Piñata state directory, and uses Git's common directory so repository scope works across worktrees. Override the port with `PINATA_PEERS_PORT`.
+The broker stores its SQLite database and private token beneath the Piñata state directory and uses Git's common directory so repository scope works across worktrees. The port is derived from that state path (base `7898`), so separate `PINATA_STATE_DIR` trees get separate brokers; override with `PINATA_PEERS_PORT`. `/peers status` shows the port in use.
+
+Delivery is **at-least-once**: inbound messages are acknowledged after the turn settles, so a crash between delivery and settlement can redeliver. Retries back off and are dead-lettered after repeated failures.
+
+The broker binds to loopback, requires a shared token, and gives every session a private secret for heartbeat, polling, acknowledgments, renames, and unregistering. Peer messages are stored as plaintext SQLite, and machine-scope discovery exposes each peer's working directory, repository path, and summary to other sessions of the same user.
+
+Stop the broker with `/peers broker stop` (it asks for confirmation and reports how many sessions are affected); it restarts automatically when a session next needs it.
 
 Peer messages are untrusted input. The broker is local-only and authenticated, but it is not an OS sandbox or permission relay.
 

@@ -258,6 +258,20 @@
               touch "$out"
             '';
 
+          peer-messaging = pkgs.runCommand "pinata-peer-messaging"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+            }
+            ''
+              mkdir -p "$TMPDIR/test"
+              cp ${./pi/extensions/peer-messaging.ts} "$TMPDIR/test/peer-messaging.ts"
+              ln -s ${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules "$TMPDIR/test/node_modules"
+              PEER_EXTENSION="$TMPDIR/test/peer-messaging.ts" \
+                PINATA_PEERS_BROKER=${./pi/peers/broker.mjs} \
+                node --experimental-strip-types --test ${./checks/peer-messaging.test.mts}
+              touch "$out"
+            '';
+
           peer-broker = pkgs.runCommand "pinata-peer-broker"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
