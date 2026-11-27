@@ -205,9 +205,10 @@ Add servers with `/mcp-adapter setup`, or give the agent an endpoint URL (`mcp({
 | `pi/extensions/pinata-icon.ts` | — | Crowned mascot header. |
 | `pi/extensions/startup-message.ts` | — | Startup notice with model and directory. |
 | `pi/extensions/ping.ts` | `/ping` | Extension-loading smoke check. |
-| `pi/extensions/permissions.json`, `guardrails.json` | — | Approval policy, see [Permission modes](permission-modes.md). |
+| `pi/extensions/permissions.json`, `guardrails.json` | — | Approval policy, including the remembered mode, see [Permission modes](permission-modes.md). |
 | `@aliou/pi-guardrails` | Confirmation prompts | Dangerous-command and path policy. |
 | `@narumitw/pi-plan-mode` | `/plan` | Read-only planning; blocks mutations until a plan is approved. |
+| `@tsubus/pi-superpowers` | `/skill:using-superpowers`, 14 more `/skill:` commands | Methodology skills with an always-on bootstrap, see [Superpowers](superpowers.md). |
 | `@oipsanthony/pi-session-title` | `/session-title` | Automatic titles, see [Session titles](session-titles.md). |
 | `pi-free` | `/free-providers`, `/free-startup`, `/pi-free-health`, `/free-telemetry`, `/toggle-free`, `/toggle-<provider>` | Registers free/trial providers and a free-model filter. |
 | `pi-mcp-adapter` | `/mcp`, `/mcp-adapter`, `/mcp-auth` | MCP proxy, see [MCP](#mcp). |
@@ -234,7 +235,7 @@ nix run .
 |---|---|
 | A setting keeps reverting | It was written to the generated `settings.json` or another recreated file. Move it to project `.pi/settings.json`; for the model, use `/persist-model`. |
 | `/theme` reports an unknown theme | `/theme` lists the themes Pi discovered; project themes belong in `.pi/themes/`. |
-| Extensions do not load | `pinata -p --no-session "/ping"` should answer `pong!`. Then check `/ping` → `/reload` → the startup listing. |
+| Extensions do not load | Inside a session, `/ping` answers `pong!` (print mode does not render notifications). Then `/reload` → the startup listing. |
 | Guardrails/Permissions config ignored | The writable copies live in `<agent-dir>/extensions/`; project overrides in `.pi/extensions/`. |
 | Peer or memory status shows `offline` | See [Peer messaging](peer-messaging.md#troubleshooting) and [Memory](memory.md#troubleshooting). |
 | MCP tools missing | `/mcp-adapter tools`; remember servers start lazily on first use. |

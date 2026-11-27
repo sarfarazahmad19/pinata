@@ -26,6 +26,7 @@ This page is the map: first what Piñata changes relative to upstream Pi, then w
 | Memory | None | Automatic project memory with recall, retention, commands, and eight tools |
 | Multiple sessions | Independent | Local peer discovery and direct messaging between Piñata sessions |
 | MCP | Pi's built-in MCP extension | Built-in MCP disabled; a proxy adapter with lazy server startup instead |
+| Skills | Supported, none bundled | Superpowers: 15 methodology skills plus an always-on bootstrap |
 | Defaults | Pi's shipped defaults | Different default model/provider, theme, thinking level, and startup behavior |
 | Themes | Pi's default palette (or terminal-derived) | `tomorrow-night` default, `claude-code-dark`, themed diffs/spinners, terminal palette following off |
 | Keybindings | `shift+tab` cycles thinking level | `shift+tab` cycles permission modes; thinking moves to `alt+t` |
@@ -36,7 +37,7 @@ This page is the map: first what Piñata changes relative to upstream Pi, then w
 
 Pi runs tools without asking; Piñata adds the approval layer Pi lacks.
 
-- **Modes.** `default` confirms every write, edit, and Bash command; `acceptEdits` auto-approves writes and edits; `fullAuto` (the default) also auto-approves non-dangerous Bash; `bypassPermissions` skips the approval extension entirely.
+- **Modes.** `default` confirms every write, edit, and Bash command; `acceptEdits` auto-approves writes and edits; `fullAuto` (the default) also auto-approves non-dangerous Bash; `bypassPermissions` skips the approval extension entirely. Mode changes made with `/permissions` or `Shift+Tab` are written back to `extensions/permissions.json`, so the next launch starts in the last mode you chose; CLI flags stay scoped to a single run.
 - **Modes are not absolute.** `bypassPermissions` bypasses approvals, not Guardrails: dangerous-command analysis and protected paths can still block or prompt. Catastrophic commands and protected paths (SSH keys, cloud credentials, shell profiles, Pi/Piñata credentials) stay blocked in every mode.
 - **Two layers, one UI.** Approval modes and Guardrails are independent policies; a decision in one does not change the other.
 - **Temporary cleanup.** Recursive deletion beneath `/tmp` is treated as disposable when the paths contain no `..` segments and no chained commands. Deleting `/tmp` itself, system paths, home directories, or paths escaping through `..` remains protected. Paths under a custom `$TMPDIR` pass the approval layer but still go through Guardrails.
@@ -154,5 +155,6 @@ Worth stating explicitly, because the differences above are easy to over-general
 - [Memory](memory.md) — recall and retention, scopes, settings, storage, clearing
 - [Peer messaging](peer-messaging.md) — broker, commands, delivery guarantees, troubleshooting
 - [Session titles](session-titles.md) — generation, precedence, footer placement, terminal-title sync
+- [Superpowers](superpowers.md) — methodology skills, bootstrap injection, token cost, selecting a subset
 
 Upstream references: [Pi documentation](https://pi.dev/docs), [settings](https://pi.dev/docs/settings), [keybindings](https://pi.dev/docs/keybindings), [MCP](https://pi.dev/docs/mcp).
