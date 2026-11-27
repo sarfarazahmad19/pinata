@@ -95,6 +95,8 @@ Run `/compact-footer title` to choose interactively. To make the position persis
 
 Accepted values are `left`, `right`, and `hidden`.
 
+See [Session titles](docs/session-titles.md) for generation, precedence, configuration, terminal-title sync, Claude Code comparison, and limitations.
+
 ## Your data
 
 Piñata keeps mutable state separate from the immutable package:
