@@ -1,10 +1,10 @@
 # Piñata 🥧📦
 
-**A Claude Code-style harness for Pi.**
+**A Claude Code-inspired Pi distribution.**
 
-Piñata brings the familiar Claude Code visual language and interaction model to Pi, paired with comparable workflows for planning, permissions, tool use, memory, and session continuity. It keeps Pi open and extensible while giving you a polished, ready-to-run coding environment.
+Piñata is a curated distribution of Pi with a Claude Code-inspired interface and workflow. It pairs familiar visual language and interaction patterns with planning, permissions, tool use, memory, and session continuity—while keeping Pi itself open and extensible.
 
-A curated setup for coding, planning, and remembering context.
+A ready-to-run Pi setup for coding, planning, and remembering context.
 
 <p align="center">
   <img src="docs/images/pinata-thinking.png" alt="Piñata showing live thinking, tool progress, and compact footer" width="1000">
