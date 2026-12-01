@@ -21,7 +21,7 @@ import { CustomEditor } from "@earendil-works/pi-coding-agent";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 /** How far the rules move toward white: 0 = theme color, 1 = white. */
-const DIM_STRENGTH = 0.15;
+const DIM_STRENGTH = 0.30;
 
 type Rgb = { r: number; g: number; b: number };
 
