@@ -1,15 +1,16 @@
 # Piñata 🥧📦
 
 ```
-   \   |   /
-    \  |  /
-   .-+-+--.
-  /   |    \
- |    +     |
- |  +   +   |
-  \   +    /
-   '-+--+'
-      |
+                /\
+               /  \
+          /\  /    \  /\
+         /  \/------\/  \
+         \  /\      /\  /
+          \/  \    /  \/
+               \  /
+                \/
+                 |
+                 *
 ```
 
 **Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
@@ -95,6 +96,14 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 - [Memory](docs/memory.md) · [Peer messaging](docs/peer-messaging.md) · [Session titles](docs/session-titles.md)
 
 `nix develop` for the toolchain, `nix flake check` for the smoke test and the per-feature suites.
+
+## Similar projects
+
+| Project | What it is | How it differs from Piñata |
+|---|---|---|
+| [Oh My Pi](https://github.com/can1357/oh-my-pi) | Large Pi fork/runtime (`omp`) with IDE/LSP/MCP/memory features | Forks Pi and rebrands the runtime; Piñata wraps upstream Pi as a Nix distribution. |
+| [monopi](https://github.com/ifiokjr/monopi) | One-click setup for pi-coding-agent (extensions, themes, prompts, skills) | Curated setup bundle, but not a Nix-flake, reproducible distro with the same runtime isolation. |
+| [Raffo/pi-coding-agent-nix](https://github.com/Raffo/pi-coding-agent-nix), [rrvsh/pi-coding-agent-nix](https://github.com/rrvsh/pi-coding-agent-nix) | Nix flakes packaging pi-coding-agent | Package Pi; Piñata adds curated UX, safety, memory, peers, and config wiring. |
 
 ## What Piñata is not
 
