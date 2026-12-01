@@ -10,7 +10,7 @@ buildNpmPackage {
   version = "1.0.0";
 
   src = extensions-npm-src;
-  npmDepsHash = "sha256-hftqT/5xhGC5VXn9pi2GZW6h1uiQWTNw86RXCEOWNQ0=";
+  npmDepsHash = "sha256-vqNpWmNB7DkzfHKSTfUQYMyC9oft7Nyqj4+iE4vl32U=";
   npmFlags = [ "--legacy-peer-deps" ];
   npmInstallFlags = [ "--omit=dev" ];
   dontNpmBuild = true;
