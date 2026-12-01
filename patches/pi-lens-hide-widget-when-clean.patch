@@ -1,0 +1,11 @@
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -164467,7 +164467,7 @@
+   let mountedLensWidgetUi;
+   let widgetMountFailureLogged = false;
+   const widgetPlacement = globalConfig?.widget?.position ?? "belowEditor";
+-  const widgetHideWhenClean = globalConfig?.widget?.hideWhenClean === true;
++  const widgetHideWhenClean = globalConfig?.widget?.hideWhenClean !== false;
+   function mountLensWidget(ui, mode) {
+     if (!supportsTuiWidget(mode)) {
+       dbg(`widget mount ${modeSuppressionNote(mode)}`);

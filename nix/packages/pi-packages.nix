@@ -31,6 +31,13 @@ buildNpmPackage {
     # `ModelRegistry.streamSimple()` when the extension has one.
     patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
       < ${./../../patches/pi-session-title-provider-stream.patch}
+
+    # pi-lens renders an always-visible below-editor widget header even when
+    # there are no diagnostics/files to show. In Pinata's compact UI this
+    # leaves a stray "pi-lens" line above the footer/prompt. Hide the widget
+    # when clean by default; users can still opt in with widget.hideWhenClean=false.
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/pi-lens" \
+      < ${./../../patches/pi-lens-hide-widget-when-clean.patch}
   '';
 
   meta = {
