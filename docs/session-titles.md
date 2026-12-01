@@ -21,6 +21,8 @@ This mirrors Claude Code’s behavior: a session gets an automatically generated
 | Pin `@oipsanthony/pi-session-title` 0.3.5 in the flake | `nix/npm/extensions/package.json`, `package-lock.json` |
 | Patch the extension to forward the Pi session id | `patches/pi-session-title-session-id.patch`, `nix/packages/pi-packages.nix` |
 | Route title requests through the provider-aware stream for custom APIs | `patches/pi-session-title-provider-stream.patch`, `nix/packages/pi-packages.nix` |
+| Surface underlying completion errors in failure warnings | `patches/pi-session-title-error-surface.patch`, `nix/packages/pi-packages.nix` |
+| Retry empty/invalid title responses once with higher budget and thinking off | `patches/pi-session-title-empty-retry.patch`, `nix/packages/pi-packages.nix` |
 | Ship title defaults that survive reasoning models | `pi/pi-session-title.json` |
 | Load the extension as a Pi package | `pi/settings.json.template` |
 | Footer session-title placement (`left`/`right`/`hidden`) | `pi/extensions/compact-footer.ts` |
@@ -97,15 +99,17 @@ Invalid values fall back to `left`. On narrow terminals the footer truncates the
 
 ## Piñata patch and defaults
 
-Upstream 0.3.5 calls pi-ai's compat `complete()` with auth headers only. It never passes `sessionId`, so the OpenCode gateway answers `400 MissingSessionID` because `x-opencode-session` is missing. The extension swallows that response and reports only `Automatic session title generation failed.`
+Upstream 0.3.5 calls pi-ai's compat `complete()` with auth headers only. It never passes `sessionId`, so the OpenCode gateway answers `400 MissingSessionID` because `x-opencode-session` is missing. Upstream reports only `Automatic session title generation failed.`; Pinata's error-surface patch includes the underlying error detail.
 
 `patches/pi-session-title-session-id.patch` adds `sessionId` to `TitleCompletionContext`, forwards it to the completion options, and passes `ctx.sessionManager.getSessionId()` from the evaluation path. The patch is applied in `postInstall` of `nix/packages/pi-packages.nix`, so it survives npm pins and does not fork Pi.
 
 Title generation also has to work with providers that register custom API ids. `pi-free` re-registers the OpenCode catalog under `opencode-dynamic`; compat `complete()` only knows pi-ai's built-in APIs and throws `No API provider registered for api: opencode-dynamic`. `patches/pi-session-title-provider-stream.patch` makes the extension prefer Pi's provider-aware `ModelRegistry.streamSimple()` when available, so title requests dispatch through the same provider stream as the active session and resolve auth at request time. Compat `complete()` remains the fallback for hosts without a registry.
 
+Generic failures used to hide the root cause. `patches/pi-session-title-error-surface.patch` captures the last completion/validation error and includes it in the `Automatic session title generation failed.` warning. `patches/pi-session-title-empty-retry.patch` retries once on empty/invalid title responses with `maxTokens >= 2048` and `thinkingLevel: "off"` to handle reasoning-budget exhaustion.
+
 The upstream default `maxTokens: 40` is also too small for reasoning models: the model spends the whole budget on thinking and returns no text, which registers as a failed title. `pi/pi-session-title.json` raises it to 1024 and keeps `thinkingLevel: "minimal"`.
 
-These defects are covered by `checks/session-title.test.mts`, which asserts that the session id reaches the completion call, that provider-specific APIs use the registered provider stream instead of compat `complete()`, and that titles are produced.
+These defects are covered by `checks/session-title.test.mts`, which asserts that the session id reaches the completion call, that provider-specific APIs use the registered provider stream instead of compat `complete()`, that failures surface the underlying error, that empty/length responses retry once with higher budget and thinking off, and that titles are produced.
 
 ## Configuration
 

@@ -1,0 +1,63 @@
+--- a/extensions/core.ts
++++ b/extensions/core.ts
+@@ -131,6 +131,7 @@
+       thinkingLevel?: ThinkingLevel;
+       requestedModel?: string;
+       configuredModelFailed: boolean;
++      error?: string;
+     };
+ 
+ const DEFAULT_CONFIG: SessionTitleConfig = {
+@@ -501,6 +502,7 @@
+   const prompt = formatPrompt(namingContext, config.maxLength);
+   let lastModel: string | undefined;
+   let lastThinking: ThinkingLevel | undefined;
++  let lastError: string | undefined;
+   let configuredModelFailed = initialConfiguredFailure;
+   for (const resolution of resolutions) {
+     if (signal?.aborted) break;
+@@ -543,7 +545,9 @@
+           configuredModelFailed,
+         };
+       }
+-    } catch {
++      lastError = "Model returned an empty or invalid title.";
++    } catch (error) {
++      lastError = error instanceof Error ? error.message : String(error);
+       // Preserve the existing current-model retry after a configured completion failure.
+     }
+     if (resolution.source !== "current") configuredModelFailed = true;
+@@ -554,6 +558,7 @@
+     ...(lastThinking ? { thinkingLevel: lastThinking } : {}),
+     ...(config.model ? { requestedModel: config.model } : {}),
+     configuredModelFailed,
++    ...(lastError ? { error: lastError } : {}),
+   };
+ }
+ 
+--- a/extensions/index.ts
++++ b/extensions/index.ts
+@@ -176,7 +176,8 @@
+ 
+       if (result.kind === "failed" || (result.kind === "keep" && !currentName)) {
+         persistState(createState("failed", turns, currentName));
+-        showNamingWarning(ctx, "Automatic session title generation failed.");
++        const detail = result.kind === "failed" && result.error ? ` ${result.error}` : "";
++        showNamingWarning(ctx, `Automatic session title generation failed.${detail}`);
+         return;
+       }
+ 
+@@ -193,10 +194,11 @@
+       if (!contextStillCurrent(ctx, { ...captured, name: result.title })) return;
+       persistState(createState("generated", turns, result.title));
+       if (kind === "manual") ctx.ui.notify(`Session title updated: ${result.title}`, "info");
+-    } catch {
++    } catch (error) {
+       if (!controller.signal.aborted && contextStillCurrent(ctx, captured)) {
+         persistState(createState("failed", turns, currentName));
+-        showNamingWarning(ctx, "Automatic session title generation failed.");
++        const detail = error instanceof Error ? ` ${error.message}` : "";
++        showNamingWarning(ctx, `Automatic session title generation failed.${detail}`);
+       }
+     } finally {
+       if (inFlight === controller) inFlight = undefined;

@@ -32,6 +32,16 @@ buildNpmPackage {
     patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
       < ${./../../patches/pi-session-title-provider-stream.patch}
 
+    # Surface the underlying completion error in the generic failure warning so
+    # provider/auth/model issues are diagnosable without reproducing by hand.
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
+      < ${./../../patches/pi-session-title-error-surface.patch}
+
+    # Retry once when a model returns an empty/invalid title (often reasoning
+    # consumed the token budget) with higher maxTokens and thinking off.
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/@oipsanthony/pi-session-title" \
+      < ${./../../patches/pi-session-title-empty-retry.patch}
+
     # pi-lens renders an always-visible below-editor widget header even when
     # there are no diagnostics/files to show. In Pinata's compact UI this
     # leaves a stray "pi-lens" line above the footer/prompt. Hide the widget

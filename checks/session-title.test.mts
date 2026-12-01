@@ -154,3 +154,67 @@ test("title requests use the registered provider stream for provider-specific AP
 	assert.equal(result.kind, "title");
 	assert.equal(result.title, "Provider stream title");
 });
+
+test("title failures surface the underlying completion error", async () => {
+	const result = await core.requestTitle(
+		namingContext,
+		{ model, modelRegistry, sessionId: "01a21e63-test-session" },
+		core.loadConfig("/nonexistent/pi-session-title.json"),
+		undefined,
+		{
+			modelRoles: {},
+			complete: async () => {
+				throw new Error("400 MissingSessionID");
+			},
+		},
+	);
+
+	assert.equal(result.kind, "failed");
+	assert.match(result.error ?? "", /400 MissingSessionID/);
+});
+
+test("empty title responses surface a diagnosable failure", async () => {
+	const result = await core.requestTitle(
+		namingContext,
+		{ model, modelRegistry },
+		core.loadConfig("/nonexistent/pi-session-title.json"),
+		undefined,
+		{
+			modelRoles: {},
+			complete: async () => completion("   "),
+		},
+	);
+
+	assert.equal(result.kind, "failed");
+	assert.match(result.error ?? "", /empty or invalid title/i);
+});
+
+test("empty title responses retry once with higher budget and thinking off", async () => {
+	let calls = 0;
+	const result = await core.requestTitle(
+		namingContext,
+		{ model, modelRegistry, sessionId: "01a21e63-test-session" },
+		core.loadConfig("/nonexistent/pi-session-title.json"),
+		undefined,
+		{
+			modelRoles: {},
+			complete: async (_model: any, _request: any, options: any) => {
+				calls += 1;
+				if (calls === 1) {
+					return {
+						...completion(""),
+						stopReason: "length",
+					};
+				}
+				assert.equal(options.maxTokens, 2048);
+				assert.equal(options.reasoning, "off");
+				return completion("Recovered title");
+			},
+		},
+	);
+
+	assert.equal(calls, 2);
+	assert.equal(result.kind, "title");
+	assert.equal(result.title, "Recovered title");
+	assert.equal(result.thinkingLevel, "off");
+});

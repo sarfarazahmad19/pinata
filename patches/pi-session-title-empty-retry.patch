@@ -1,0 +1,66 @@
+--- a/extensions/core.ts
++++ b/extensions/core.ts
+@@ -524,7 +524,7 @@
+         context.sessionId,
+         signal,
+       );
+-      const raw = responseText(response);
++      let raw = responseText(response);
+       if (namingContext.kind !== "initial" && raw.trim() === "KEEP") {
+         return {
+           kind: "keep",
+@@ -534,8 +534,44 @@
+           configuredModelFailed,
+         };
+       }
+-      const title = cleanTitle(raw, config.maxLength);
+-      if (title) {
++      let title = cleanTitle(raw, config.maxLength);
++      if (!title) {
++        const retryConfig = { ...config, maxTokens: Math.max(config.maxTokens, 2048) };
++        const retryThinking = "off" as ThinkingLevel;
++        const retryResponse = await completeWithTimeout(
++          resolution.model,
++          resolution.auth,
++          prompt,
++          retryConfig,
++          retryThinking,
++          dependencies,
++          streamSimple,
++          context.sessionId,
++          signal,
++        );
++        raw = responseText(retryResponse);
++        if (namingContext.kind !== "initial" && raw.trim() === "KEEP") {
++          return {
++            kind: "keep",
++            model: lastModel,
++            thinkingLevel: retryThinking,
++            ...(config.model ? { requestedModel: config.model } : {}),
++            configuredModelFailed,
++          };
++        }
++        title = cleanTitle(raw, config.maxLength);
++        if (title) {
++          return {
++            kind: "title",
++            title,
++            model: lastModel,
++            thinkingLevel: retryThinking,
++            ...(config.model ? { requestedModel: config.model } : {}),
++            configuredModelFailed,
++          };
++        }
++        lastError = `Model returned an empty or invalid title (stopReason=${response.stopReason}, retryStopReason=${retryResponse.stopReason}).`;
++      } else {
+         return {
+           kind: "title",
+           title,
+@@ -545,7 +581,6 @@
+           configuredModelFailed,
+         };
+       }
+-      lastError = "Model returned an empty or invalid title.";
+     } catch (error) {
+       lastError = error instanceof Error ? error.message : String(error);
+       // Preserve the existing current-model retry after a configured completion failure.
