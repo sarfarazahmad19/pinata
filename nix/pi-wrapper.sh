@@ -138,6 +138,10 @@ copy_config "$config_dir/models.json" "$agent_dir/models.json"
 copy_config "$config_dir/mcp-adapter.json" "$agent_dir/mcp-adapter.json"
 
 export PI_CODING_AGENT_DIR="$agent_dir"
+# Pi derives env var names from piConfig.name; Pinata sets APP_NAME=pinata so
+# the runtime looks for PINATA_CODING_AGENT_DIR. Keep PI_CODING_AGENT_DIR for
+# extensions/tools that hardcode it.
+export PINATA_CODING_AGENT_DIR="$agent_dir"
 export PINATA_PEERS_DIR="$peers_dir"
 export PINATA_PEERS_BROKER="$peers_dir/broker.mjs"
 export PINATA_PEERS_DB="$agent_dir/peers.sqlite"
