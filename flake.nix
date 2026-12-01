@@ -285,6 +285,20 @@
               touch "$out"
             '';
 
+          composer-border = pkgs.runCommand "pinata-composer-border"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+            }
+            ''
+              mkdir -p "$TMPDIR/test"
+              cp ${./pi/extensions/composer-border.ts} "$TMPDIR/test/composer-border.ts"
+              cp ${./checks/composer-border.test.mts} "$TMPDIR/test/composer-border.test.mts"
+              ln -s ${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules "$TMPDIR/test/node_modules"
+              COMPOSER_BORDER_EXTENSION="$TMPDIR/test/composer-border.ts" \
+                node --experimental-strip-types --test "$TMPDIR/test/composer-border.test.mts"
+              touch "$out"
+            '';
+
           compact-footer = pkgs.runCommand "pinata-compact-footer"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
