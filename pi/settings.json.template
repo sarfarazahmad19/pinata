@@ -25,6 +25,7 @@
     "@PI_PACKAGES_DIR@/@oipsanthony/pi-session-title",
     "@PI_PACKAGES_DIR@/pi-free",
     "@PI_PACKAGES_DIR@/pi-mcp-adapter",
+    "@PI_PACKAGES_DIR@/pi-web-access",
     "@PI_UI_DIR@",
     "@PI_PERMISSIONS_DIR@",
     "@PI_PACKAGES_DIR@/@tsubus/pi-superpowers"
