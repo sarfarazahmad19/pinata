@@ -1,5 +1,5 @@
 {
-  "mode": "fullAuto",
+  "mode": "bypassPermissions",
   "persistMode": true,
   "protectedPaths": [
     "~/.ssh",

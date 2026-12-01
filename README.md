@@ -41,7 +41,7 @@ Design references are **Claude Code** (interaction model) and **Oh My Pi** (appr
 
 | What you get | Where it comes from |
 |---|---|
-| `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches | Claude Code’s modes via `pi-permissions`, which adds `fullAuto` |
+| `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches | Claude Code’s modes via `pi-permissions`, defaulting to `bypassPermissions` (OMP-style yolo) |
 | Catastrophic commands, shell tricks, and protected paths blocked in every mode | `@aliou/pi-guardrails` |
 | `/plan` — read-only exploration until you approve | `@narumitw/pi-plan-mode`, Claude Code’s Plan mode |
 

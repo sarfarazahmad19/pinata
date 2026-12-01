@@ -9,15 +9,13 @@ Pi itself does not ask for approval before every tool call. Piñata adds approva
 - `pi-permissions` controls `default`, `acceptEdits`, `fullAuto`, and `bypassPermissions`.
 - `@aliou/pi-guardrails` adds dangerous-command, protected-path, and path-access policies.
 
-Piñata now defaults to `fullAuto`:
+Piñata now defaults to `bypassPermissions`, matching OMP’s default `yolo` posture:
 
-- File writes and edits are auto-approved.
-- Normal Bash commands are auto-approved.
-- Dangerous Bash commands and shell tricks still require confirmation.
-- Catastrophic commands and protected paths remain blocked.
-- Recursive deletion beneath `/tmp` is treated as disposable cleanup and does not prompt.
+- File writes, edits, and Bash commands are auto-approved by `pi-permissions`.
+- Catastrophic commands and protected paths remain blocked by `pi-permissions`.
+- Guardrails remains independent and may still prompt or block dangerous commands, shell tricks, or protected-path access.
 
-`fullAuto` is a middle ground between Claude Code’s **Accept Edits** and **Bypass Permissions** modes. It is not an exact copy of either mode.
+This is a permissive default. Use `fullAuto`, `acceptEdits`, or `default` if you want more approval prompts, and prefer an OS sandbox for a hard security boundary.
 
 ## Why Pi needs permission extensions
 
@@ -168,7 +166,7 @@ Piñata currently approximates these features with `pi-permissions` and Guardrai
 
 ## Why prompts still happen
 
-Even after moving to `fullAuto`, a command can prompt because:
+Even in `bypassPermissions`, a command can still prompt or be blocked because:
 
 1. It matches a dangerous pattern.
 2. It performs recursive deletion outside the project or approved temporary roots.
@@ -300,14 +298,13 @@ For a hard security boundary, use an OS-level sandbox such as Landlock, Bubblewr
 
 ## Recommendations
 
-1. Keep `fullAuto` as the default for routine development.
-2. Keep `pi-permissions` and Guardrails loaded.
-3. Use `acceptEdits` when all Bash commands should be reviewed.
-4. Use `bypassPermissions` only for explicitly trusted sessions.
-5. Treat `/tmp` cleanup as a narrow exception, not a general outside-workspace allowance.
-6. Add OMP-style structural command analysis and cached approvals where practical.
-7. Consider restricted-folder support for sensitive projects.
-8. Use an OS sandbox when the threat model requires real containment.
+1. Keep `bypassPermissions` as the default when you want OMP-like low-friction behavior.
+2. Use `fullAuto` or `acceptEdits` if you want approval prompts for dangerous Bash or all Bash commands.
+3. Keep `pi-permissions` and Guardrails loaded; `bypassPermissions` does not disable Guardrails.
+4. Treat `/tmp` cleanup as a narrow exception, not a general outside-workspace allowance.
+5. Add OMP-style structural command analysis and cached approvals where practical.
+6. Consider restricted-folder support for sensitive projects.
+7. Use an OS sandbox when the threat model requires real containment.
 
 ## Future alignment opportunities
 

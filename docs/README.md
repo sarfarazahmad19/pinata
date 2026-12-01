@@ -18,7 +18,7 @@ This page is the map: first what Piñata changes relative to upstream Pi, then w
 
 | Area | Upstream Pi | Piñata |
 |---|---|---|
-| Approvals | No built-in approval prompts; tools run with the process's OS permissions | Four Claude-style modes (`default`, `acceptEdits`, `fullAuto`, `bypassPermissions`), defaulting to `fullAuto`, plus independent Guardrails and `/plan` |
+| Approvals | No built-in approval prompts; tools run with the process's OS permissions | Four Claude-style modes (`default`, `acceptEdits`, `fullAuto`, `bypassPermissions`), defaulting to `bypassPermissions` (OMP-style yolo), plus independent Guardrails and `/plan` |
 | Thinking display | Pi's thinking block and spinner | Raw block hidden; Claude-style live thinking and `Thought for Ns` summaries, with `/cc-tools` privacy controls |
 | Footer | Pi's three-row footer | One compact row: mode, peers, branch, title, model, context, memory, tokens |
 | Session titles | Manual `/name` only | Automatic AI title after the first exchange, refreshed periodically, synced to the terminal title |
@@ -37,7 +37,7 @@ This page is the map: first what Piñata changes relative to upstream Pi, then w
 
 Pi runs tools without asking; Piñata adds the approval layer Pi lacks.
 
-- **Modes.** `default` confirms every write, edit, and Bash command; `acceptEdits` auto-approves writes and edits; `fullAuto` (the default) also auto-approves non-dangerous Bash; `bypassPermissions` skips the approval extension entirely. Mode changes made with `/permissions` or `Shift+Tab` are written back to `extensions/permissions.json`, so the next launch starts in the last mode you chose; CLI flags stay scoped to a single run.
+- **Modes.** `default` confirms every write, edit, and Bash command; `acceptEdits` auto-approves writes and edits; `fullAuto` also auto-approves non-dangerous Bash but still prompts on dangerous commands and shell tricks; `bypassPermissions` (the default, matching OMP's `yolo`) skips pi-permissions approval prompts. Mode changes made with `/permissions` or `Shift+Tab` are written back to `extensions/permissions.json`, so the next launch starts in the last mode you chose; CLI flags stay scoped to a single run.
 - **Modes are not absolute.** `bypassPermissions` bypasses approvals, not Guardrails: dangerous-command analysis and protected paths can still block or prompt. Catastrophic commands and protected paths (SSH keys, cloud credentials, shell profiles, Pi/Piñata credentials) stay blocked in every mode.
 - **Two layers, one UI.** Approval modes and Guardrails are independent policies; a decision in one does not change the other.
 - **Temporary cleanup.** Recursive deletion beneath `/tmp` is treated as disposable when the paths contain no `..` segments and no chained commands. Deleting `/tmp` itself, system paths, home directories, or paths escaping through `..` remains protected. Paths under a custom `$TMPDIR` pass the approval layer but still go through Guardrails.
