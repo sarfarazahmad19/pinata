@@ -100,3 +100,44 @@ test("/compact-footer rejects invalid title positions", async () => {
 	assert.ok(notices.some((notice) => notice.type === "error" && notice.message.includes("Usage:")));
 	assert.ok(renderFooter().endsWith("Fix login redirect"));
 });
+
+test("token totals show uploads including cache and downloads", async () => {
+	const tokenCtx = {
+		...ctx,
+		sessionManager: {
+			...ctx.sessionManager,
+			getSessionId: () => "session-tokens",
+			getLeafId: () => "leaf-tokens",
+			getEntryCount: () => 2,
+			getEntries: () => [
+				{
+					type: "message",
+					message: {
+						role: "assistant",
+						usage: {
+							input: 0,
+							output: 1200,
+							cacheRead: 3500,
+							cacheWrite: 500,
+							cost: { total: 0.01 },
+						},
+					},
+				},
+				{
+					type: "usage",
+					usage: {
+						input: 100,
+						output: 300,
+						cacheRead: 0,
+						cacheWrite: 0,
+						cost: { total: 0.001 },
+					},
+				},
+			],
+		},
+	};
+	for (const handler of handlers.get("session_start") ?? []) await handler({}, tokenCtx);
+	const line = renderFooter();
+	assert.ok(line.includes("↑4.1k"), `expected upload tokens including cache, got: ${line}`);
+	assert.ok(line.includes("↓1.5k"), `expected download tokens, got: ${line}`);
+});

@@ -1,18 +1,5 @@
 # Piñata 🥧📦
 
-```
-                /\
-               /  \
-          /\  /    \  /\
-         /  \/------\/  \
-         \  /\      /\  /
-          \/  \    /  \/
-               \  /
-                \/
-                 |
-                 *
-```
-
 **Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
 
 <p align="center">

@@ -172,7 +172,8 @@ export default function (pi: ExtensionAPI) {
 					const rightCore = `${theme.fg("muted", modelName)}${separator}${theme.fg(contextColor, contextText)}${memoryStatus ? `${separator}${memoryStatus}` : ""}`;
 
 					const tokenParts: string[] = [];
-					if (totals.input) tokenParts.push(`↑${formatTokens(totals.input)}`);
+					const uploadTokens = totals.input + totals.cacheRead + totals.cacheWrite;
+					if (uploadTokens) tokenParts.push(`↑${formatTokens(uploadTokens)}`);
 					if (totals.output) tokenParts.push(`↓${formatTokens(totals.output)}`);
 					const usageSuffix = tokenParts.length > 0
 						? `${separator}${theme.fg("dim", tokenParts.join(" "))}`
