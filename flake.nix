@@ -299,6 +299,20 @@
               touch "$out"
             '';
 
+          memory-protocol = pkgs.runCommand "pinata-memory-protocol"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+            }
+            ''
+              mkdir -p "$TMPDIR/test"
+              cp ${./pi/extensions/memory-protocol.ts} "$TMPDIR/test/memory-protocol.ts"
+              cp ${./checks/memory-protocol.test.mts} "$TMPDIR/test/memory-protocol.test.mts"
+              ln -s ${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules "$TMPDIR/test/node_modules"
+              MEMORY_PROTOCOL_EXTENSION="$TMPDIR/test/memory-protocol.ts" \
+                node --experimental-strip-types --test "$TMPDIR/test/memory-protocol.test.mts"
+              touch "$out"
+            '';
+
           compact-footer = pkgs.runCommand "pinata-compact-footer"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
