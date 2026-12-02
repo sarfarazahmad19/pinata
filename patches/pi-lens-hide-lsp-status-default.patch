@@ -1,0 +1,27 @@
+--- a/dist/index.js	2026-12-02 00:55:06.688882925 +0100
++++ b/dist/index.js	2026-12-02 00:55:06.769882151 +0100
+@@ -5763,13 +5763,13 @@
+ });
+ 
+ // dist/clients/lens-flag-registry.js
+-function globalOptInFlag(name2, description, configKey) {
++function globalOptInFlag(name2, description, configKey, defaultValue = false) {
+   return {
+     name: name2,
+     description,
+     configKey,
+     negated: false,
+-    default: false,
++    default: defaultValue,
+     scope: "global"
+   };
+ }
+@@ -6040,7 +6040,7 @@
+       },
+       globalOptInFlag("lens-compact-tool-line", "Opt-in (#1327): collapse a pi-lens tool's call+result rows into ONE theme-aware line (status glyph + name + summary) instead of two. Preserves expand-to-view-full-output. Default off. Also via ui.compactToolLine=true in ~/.pi-lens/config.json.", "ui.compactToolLine"),
+       globalOptInFlag("lens-compact-lsp-status", "Opt-in (#3099): collapse the footer LSP status to one state glyph per group (LSP \u2713 green, LSP \u2717 red, dim LSP \u2717 when nothing is warm) instead of listing the active server names. Default off. Also via ui.compactLspStatus=true in ~/.pi-lens/config.json.", "ui.compactLspStatus"),
+-      globalOptInFlag("lens-hide-lsp-status", "Opt-in (#3099): publish no pi-lens-lsp footer status at all, so a host that renders extension statuses stops showing the key. Outranks lens-compact-lsp-status when both are set. Default off. Also via ui.hideLspStatus=true in ~/.pi-lens/config.json.", "ui.hideLspStatus"),
++      globalOptInFlag("lens-hide-lsp-status", "Hide the pi-lens-lsp footer status. Default on in Pinata to reduce TUI noise; set ui.hideLspStatus=false in ~/.pi-lens/config.json to show it. Outranks lens-compact-lsp-status when both are set.", "ui.hideLspStatus", true),
+       globalOptInFlag("lens-compact-widget", "Opt-in (#3959): render the pi-lens widget as ONE summary line (languages + error/warning totals) instead of also stacking file rows, the suppressed count and blocker details below it. Default off. Also via ui.compactWidget=true in ~/.pi-lens/config.json.", "ui.compactWidget"),
+       globalOptInFlag("lens-issues-status", "Opt-in: publish a compact pi-lens-issues footer status (\u25CF<N>E, !<N>W, \u26A0 <N> unchecked, \u2713 clean) projected from the widget header. Default off. Also via ui.issuesStatus=true in ~/.pi-lens/config.json.", "ui.issuesStatus"),
+       {
