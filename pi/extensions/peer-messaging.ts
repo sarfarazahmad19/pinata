@@ -201,6 +201,7 @@ export default function (pi: ExtensionAPI) {
     mySummary = sessionName || `${basename(myCwd)}${git.branch ? ` (${git.branch})` : ""}`;
     const registration = await brokerFetch<{ id: string; name: string; secret: string }>("/register", {
       pid: process.pid,
+      session_id: ctx.sessionManager?.getSessionId(),
       cwd: myCwd,
       git_root: myGitRoot,
       repo_key: myRepoKey,

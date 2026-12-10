@@ -55,6 +55,7 @@ db.exec(`
     pid INTEGER NOT NULL UNIQUE,
     secret TEXT NOT NULL DEFAULT '',
     name TEXT NOT NULL DEFAULT '',
+    session_id TEXT,
     cwd TEXT NOT NULL,
     git_root TEXT,
     repo_key TEXT,
@@ -86,6 +87,9 @@ if (!peerColumns.some((column) => column.name === "name")) {
 if (!peerColumns.some((column) => column.name === "secret")) {
   db.exec("ALTER TABLE peers ADD COLUMN secret TEXT NOT NULL DEFAULT ''");
 }
+if (!peerColumns.some((column) => column.name === "session_id")) {
+  db.exec("ALTER TABLE peers ADD COLUMN session_id TEXT");
+}
 const messageColumns = db.prepare("PRAGMA table_info(messages)").all();
 if (!messageColumns.some((column) => column.name === "last_attempt")) {
   db.exec("ALTER TABLE messages ADD COLUMN last_attempt TEXT");
@@ -95,8 +99,8 @@ if (!messageColumns.some((column) => column.name === "dead")) {
 }
 
 const statements = {
-  insertPeer: db.prepare(`INSERT INTO peers (id, pid, secret, name, cwd, git_root, repo_key, tty, summary, registered_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
-  updatePeer: db.prepare(`UPDATE peers SET secret = ?, name = ?, cwd = ?, git_root = ?, repo_key = ?, tty = ?, summary = ?, registered_at = ?, last_seen = ? WHERE id = ?`),
+  insertPeer: db.prepare(`INSERT INTO peers (id, pid, secret, name, session_id, cwd, git_root, repo_key, tty, summary, registered_at, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  updatePeer: db.prepare(`UPDATE peers SET secret = ?, name = ?, session_id = ?, cwd = ?, git_root = ?, repo_key = ?, tty = ?, summary = ?, registered_at = ?, last_seen = ? WHERE id = ?`),
   peerByPid: db.prepare("SELECT * FROM peers WHERE pid = ?"),
   peerById: db.prepare("SELECT * FROM peers WHERE id = ?"),
   peerByName: db.prepare("SELECT * FROM peers WHERE name = ?"),
@@ -232,6 +236,7 @@ function register(body) {
   const existing = statements.peerByPid.get(pid);
   const now = nowIso();
   const values = [
+    body.session_id ? String(body.session_id) : null,
     String(body.cwd ?? process.cwd()),
     body.git_root ? String(body.git_root) : null,
     body.repo_key ? String(body.repo_key) : null,
