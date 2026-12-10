@@ -4,7 +4,7 @@
 
 ## Executive summary
 
-Pi 1.6.1 supports a manual session name through `/name` (also `Ctrl+R` in the session picker) but has no automatic titles and no `/rename` command. Piñata closes that gap with the pinned `@oipsanthony/pi-session-title` extension:
+Pi 1.9.0 supports a manual session name through `/name` (also `Ctrl+R` in the session picker) but has no automatic titles and no `/rename` command. Piñata closes that gap with the pinned `@oipsanthony/pi-session-title` extension:
 
 - A concise title is generated after the first completed user/assistant exchange.
 - The title is stored as the Pi session name, so it appears in `/resume`, the session selector, and anywhere Pi shows the session name.
@@ -131,7 +131,7 @@ The extension reads `${PI_CODING_AGENT_DIR}/pi-session-title.json` (in Piñata: 
 ```json
 {
   "enabled": true,
-  "model": "opencode-go/hungerg-free",
+  "model": "opencode-free/big-pickle",
   "refreshTurns": 8,
   "terminalTitle": {
     "enabled": true,
