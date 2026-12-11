@@ -63,7 +63,7 @@ Piñata ships `pi/settings.json.template`, rendered on launch. Values that diffe
 
 | Setting | Piñata value | Why |
 |---|---|---|
-| `defaultProvider`, `defaultModel` | `opencode-go`, `hungerg-free` | Working out-of-the-box default; override in project settings. |
+| `defaultProvider`, `defaultModel` | `opencode-free`, `big-pickle` | Free, reasoning-capable model that works out of the box; override in project settings. |
 | `defaultThinkingLevel` | `medium` | |
 | `theme` | `tomorrow-night` | Port of the pre-0.13 Pi default palette. |
 | `themes` | `tomorrow-night.json`, `claude-code-dark.json` | Packaged via `PI_THEMES_DIR`. |
@@ -89,7 +89,7 @@ Everything else follows Pi's [settings reference](https://pi.dev/docs/settings).
 The compact footer (`pi/extensions/compact-footer.ts`) replaces Pi's three-row footer with one line:
 
 ```text
-2 peers • ⏵⏵ Full Auto • (main) • Session title        hungerg-free · ctx 42% · memory ready · ↑12k ↓3k
+2 peers • ⏵⏵ Full Auto • (main) • Session title        big-pickle · ctx 42% · memory ready · ↑12k ↓3k
 └──────────────────────── left ────────────────────┘   └────────────── right ──────────────┘
 ```
 

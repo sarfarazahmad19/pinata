@@ -1,0 +1,12 @@
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -164463,8 +164463,8 @@
+   });
+   registerPrimaryBridges(preSessionActivation);
+   let contextInjectionEnabled = true;
+   const injectionLedger = createInjectionLedger(retainLimitsFromConfig(globalConfig?.contextInjection));
+-  let lensWidgetVisible = globalConfig?.widget?.visible !== false;
++  let lensWidgetVisible = globalConfig?.widget?.visible === true;
+   let mountedLensWidgetUi;
+   let widgetMountFailureLogged = false;
+   const widgetPlacement = globalConfig?.widget?.position ?? "belowEditor";

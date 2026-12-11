@@ -39,6 +39,7 @@ Not copied from Oh My Pi: its AST-level Bash analysis and cached per-directory g
 | What you get | Where it comes from |
 |---|---|
 | Sessions title themselves and sync the terminal tab | `@oipsanthony/pi-session-title`, like Claude Code |
+| `pinata sessions ls/last/open` + `/sessions` — cross-project listing with live/completed markers | Pi's per-directory picker, extended in the wrapper/extension layer (this feature) |
 | Your model pick survives restarts — `/model`, `Ctrl+P` | Claude Code behavior, `persist-model-default.ts` |
 
 ### Memory and peers
@@ -64,7 +65,7 @@ nix run .                     # try it
 nix profile install .#pinata  # install the `pinata` command
 ```
 
-Verify: `pinata --version` prints `1.6.1`; `/ping` in a session answers `pong!`. Inside your own flake, use `overlays.default` → `pkgs.pinata`.
+Verify: `pinata --version` prints `1.9.0`; `/ping` in a session answers `pong!`. Inside your own flake, use `overlays.default` → `pkgs.pinata`.
 
 **Uninstall:**
 
@@ -80,7 +81,7 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 - [Documentation index](docs/README.md) — Piñata vs. upstream Pi, feature by feature
 - [Configuration](docs/configuration.md) — state layout, settings, footer, themes, keybindings, MCP
 - [Permission modes](docs/permission-modes.md) — modes, Guardrails, Claude Code/OMP comparison, limits
-- [Memory](docs/memory.md) · [Peer messaging](docs/peer-messaging.md) · [Session titles](docs/session-titles.md)
+- [Memory](docs/memory.md) · [Peer messaging](docs/peer-messaging.md) · [Session titles](docs/session-titles.md) · [Sessions](docs/sessions.md)
 
 `nix develop` for the toolchain, `nix flake check` for the smoke test and the per-feature suites.
 

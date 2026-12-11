@@ -49,9 +49,17 @@ buildNpmPackage {
     patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/pi-lens" \
       < ${./../../patches/pi-lens-hide-widget-when-clean.patch}
 
+    # Claude Code shows no diagnostics widget in its chrome; findings reach
+    # the agent through tool results and turn-end context, invisibly. Match
+    # that: do not mount the pi-lens widget at session start by default.
+    # Users can opt back in with widget.visible=true in
+    # ~/.pi-lens/config.json, or per session with /lens-widget-toggle.
+    patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/pi-lens" \
+      < ${./../../patches/pi-lens-hide-widget-by-default.patch}
+
     # pi-lens publishes a persistent LSP Active/Inactive/Failed footer status.
-    # In a harness this is ambient noise; keep diagnostics available via the
-    # widget and lens_diagnostics instead. Users can opt back in with
+    # In a harness this is ambient noise; keep diagnostics available via
+    # lens_diagnostics instead. Users can opt back in with
     # ui.hideLspStatus=false in ~/.pi-lens/config.json.
     patch -p1 -d "$out/lib/node_modules/pinata-extensions/node_modules/pi-lens" \
       < ${./../../patches/pi-lens-hide-lsp-status-default.patch}

@@ -10,6 +10,7 @@
   pi-ui,
   pi-permissions,
   mnemopi,
+  sessions,
   wrapper-src,
   config-dir,
   extensions-dir,
@@ -26,6 +27,7 @@ let
     replacements = {
       BASH = "${bash}/bin/bash";
       PI_BIN = "${pi}/bin/pi";
+      SESSIONS_BIN = "${sessions}/bin/pinata-sessions";
       PI_PACKAGES_DIR = packagesDir;
       PI_UI_DIR = uiDir;
       PI_PERMISSIONS_DIR = pi-permissions;

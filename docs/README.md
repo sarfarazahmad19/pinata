@@ -25,6 +25,7 @@ This page is the map: first what Piñata changes relative to upstream Pi, then w
 | Model choice | Session-local; a pick is lost on restart | The picked model is saved and re-applied on the next startup |
 | Memory | None | Automatic project memory with recall, retention, commands, and eight tools |
 | Multiple sessions | Independent | Local peer discovery and direct messaging between Piñata sessions |
+| Session listing | Per-directory picker only (`-r`, `/resume`) | Cross-project `pinata sessions ls/last/open` and `/sessions`, with live-vs-completed markers |
 | MCP | Pi's built-in MCP extension | Built-in MCP disabled; a proxy adapter with lazy server startup instead |
 | Skills | Supported, none bundled | Superpowers: 15 methodology skills plus an always-on bootstrap |
 | Defaults | Pi's shipped defaults | Different default model/provider, theme, thinking level, and startup behavior |
@@ -70,6 +71,17 @@ Pi only has manual session names. Piñata generates one:
 
 See [Session titles](session-titles.md).
 
+## Sessions
+
+Pi's picker (`pinata -r`, `/resume`) is per-directory. Piñata adds a cross-project, scriptable view on top:
+
+- `pinata sessions ls [--project|--all] [--named] [-n N] [--json]` lists recent sessions across projects, newest first.
+- `pinata sessions last` prints the resume command for the newest *completed* session; `pinata sessions open <query>` resumes the best name/id/text match.
+- `/sessions` brings the same listing into the TUI; picking a row switches to it in place.
+- Live sessions are marked `●` from the peers broker registration, so `last` never hands you a session still running elsewhere. Switching, renaming, and deleting stay with Pi's `/resume` picker.
+
+See [Sessions](sessions.md).
+
 ## Model choice
 
 Pi keeps a model pick for the session only, and Piñata regenerates its default settings on every launch, so `/model` would otherwise reset each time. Piñata saves the pick and re-applies it:
@@ -112,7 +124,7 @@ Piñata ships defaults that differ from Pi's own:
 
 | Setting | Piñata default | Effect |
 |---|---|---|
-| Default model | `opencode-go/hungerg-free` | Works out of the box; override in project settings |
+| Default model | `opencode-free/big-pickle` | Free reasoning model that works out of the box; override in project settings |
 | Thinking level | `medium` | |
 | Theme | `tomorrow-night` | Port of the pre-0.13 Pi palette; `claude-code-dark` is also available |
 | Terminal palette following | Off | Packaged palettes stay stable instead of following the terminal |
@@ -155,6 +167,7 @@ Worth stating explicitly, because the differences above are easy to over-general
 - [Memory](memory.md) — recall and retention, scopes, settings, storage, clearing
 - [Peer messaging](peer-messaging.md) — broker, commands, delivery guarantees, troubleshooting
 - [Session titles](session-titles.md) — generation, precedence, footer placement, terminal-title sync
+- [Sessions](sessions.md) — `pinata sessions` CLI and `/sessions`: cross-project listing, live-vs-completed, resume commands
 - [Superpowers](superpowers.md) — methodology skills, bootstrap injection, token cost, selecting a subset
 
 Upstream references: [Pi documentation](https://pi.dev/docs), [settings](https://pi.dev/docs/settings), [keybindings](https://pi.dev/docs/keybindings), [MCP](https://pi.dev/docs/mcp).
