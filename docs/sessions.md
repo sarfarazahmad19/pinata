@@ -9,7 +9,7 @@ Pi already stores sessions as JSONL files and ships a good per-project picker (`
 - **`pinata sessions ls`** — list sessions across all projects (or one project), newest first, optionally as JSON.
 - **`pinata sessions last`** — print the resume command for the most recent *completed* session.
 - **`pinata sessions open <query>`** — fuzzy-match a session by name, id, or message text and resume it.
-- **`/sessions`** in the TUI — the same listing interactively; picking a row shows its exact `pinata --session <path>` resume command.
+- **`/sessions`** in the TUI — the same listing interactively; picking a row switches to that session in place via Pi's `ctx.switchSession()` (same lifecycle as `/resume`).
 
 Switching itself stays with Pi: `pinata --session <path|id>`, the `/resume` picker, `/fork`, and `/tree` are upstream behavior. `/sessions` complements the picker (cross-project, live state, copy-pasteable command) rather than replacing it.
 
@@ -55,10 +55,10 @@ Resume one with: pinata --session <path>   •   or: pinata sessions open <name|
 | `/sessions` | Recent sessions across projects; pick one to get its resume command |
 | `/sessions project` | Only sessions started in the current directory |
 | `/sessions named` | Only named/titled sessions |
-| `/sessions last` | Resume command for the newest completed session (never the current one) |
+| `/sessions last` | Switch to the newest completed session (never the current one) |
 | `/sessions <text>` | Filter by name, id, or message text |
 
-`/sessions` is implemented in `pi/extensions/sessions.ts` over the shared core in `pi/extensions/sessions/core.ts` (the same core the CLI uses). It deliberately does not switch sessions in-place: Pi's `/resume` picker already does that well, including rename/delete. `/sessions` adds cross-project listing, live markers, and the exact command to paste after exiting.
+`/sessions` is implemented in `pi/extensions/sessions.ts` over the shared core in `pi/extensions/sessions/core.ts` (the same core the CLI uses). Picking a row calls `ctx.switchSession(path)` — Pi's own session-replacement lifecycle: `session_before_switch` handlers can cancel (the command then warns `Switch cancelled.`), extensions reload/rebind for the new session, and cwd trust is re-resolved when the target lives in another project. `/resume` remains the place for rename/delete; `/sessions` adds cross-project listing and live/completed state on top of the same switch.
 
 ## Live vs completed
 
@@ -94,7 +94,7 @@ The sessions root and peers database resolve from the environment the wrapper ex
 ## Limitations
 
 - **Read-only.** Renaming/deleting stays in Pi's `/resume` picker (`Ctrl+R`/`Ctrl+D`); `/sessions` and the CLI never modify session files.
-- **Switching from `/sessions`** prints the resume command instead of switching in place, by design (see above).
+- **Switch cancellation.** Another extension can veto a `/sessions` switch via `session_before_switch`; the command reports the cancellation and stays put. This is Pi's lifecycle, shared with `/resume`.
 - **Live detection needs the peer extension.** Sessions from bare Pi (no broker registration) always read as completed.
 - **Cost.** Listing parses session headers for every project under the root; with many/large sessions this is slower than the per-directory picker. `--project` bounds it to one directory's filter set, though rows are still read before filtering.
 - **Privacy.** Titles/first messages shown in listings are the same strings Pi's picker shows; `--json` includes absolute session paths. Nothing leaves the machine.
@@ -102,7 +102,7 @@ The sessions root and peers database resolve from the environment the wrapper ex
 ## Tests and validation
 
 - `checks/sessions-core.test.mts` — title/age/cwd formatting, live/completed annotation, filtering, search ranking, argument parsing, project-dir enumeration, and live-id lookup against a fixture peers database.
-- `checks/sessions.test.mts` — the `/sessions` extension against real fixture JSONL session files through Pi's `SessionManager` (`last`, `project` pick → resume command, no-match warning).
+- `checks/sessions.test.mts` — the `/sessions` extension against real fixture JSONL session files through Pi's `SessionManager` (`last`/pick switching in place, cancelled-switch warning, no-match warning).
 - `checks/peer-broker.test.mts`, `checks/peer-messaging.test.mts` — cover the `session_id` registration field end to end.
 - Smoke (`flake.nix`): asserts `pinata sessions --help` and `pinata sessions ls --json` (empty-state `count: 0`) run through the packaged wrapper, and that `/sessions last` loads in print mode.
 

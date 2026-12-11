@@ -49,6 +49,11 @@ const fakePi = {
 
 const notices: Array<{ message: string; type?: string }> = [];
 let selection: string | undefined;
+const switches: string[] = [];
+let cancelNextSwitch = false;
+const notify = (message: string, type?: string) => {
+	notices.push({ message, type });
+};
 const ctx: any = {
 	hasUI: true,
 	cwd: "/work",
@@ -60,9 +65,13 @@ const ctx: any = {
 		async select(_title: string, choices: string[]) {
 			return selection ? choices.find((choice) => choice.includes(selection!)) : undefined;
 		},
-		notify(message: string, type?: string) {
-			notices.push({ message, type });
-		},
+		notify,
+	},
+	async switchSession(path: string, options?: { withSession?: (ctx: any) => Promise<void> }) {
+		switches.push(path);
+		if (cancelNextSwitch) return { cancelled: true };
+		await options?.withSession?.({ ui: { notify } });
+		return { cancelled: false };
 	},
 };
 
@@ -70,23 +79,34 @@ test("registers only the /sessions command", () => {
 	assert.deepEqual([...commands.keys()], ["sessions"]);
 });
 
-test("/sessions last reports the newest completed session's resume command", async () => {
+test("/sessions last switches to the newest completed session in place", async () => {
 	notices.length = 0;
+	switches.length = 0;
+	cancelNextSwitch = false;
 	await commands.get("sessions").handler("last", ctx);
-	assert.equal(notices.length, 1);
-	assert.match(notices[0].message, /pinata --session /);
-	assert.match(notices[0].message, /done1\.jsonl/);
-	assert.doesNotMatch(notices[0].message, /cur1/);
+	assert.equal(switches.length, 1);
+	assert.match(switches[0], /done1\.jsonl/);
+	assert.doesNotMatch(switches[0], /cur1/);
+	assert.ok(notices.some((n) => n.type === "info" && /Switched to:/.test(n.message)), JSON.stringify(notices));
 });
 
-test("/sessions project lists the current session and returns a resume command on pick", async () => {
+test("/sessions last warns when another extension cancels the switch", async () => {
 	notices.length = 0;
+	switches.length = 0;
+	cancelNextSwitch = true;
+	await commands.get("sessions").handler("last", ctx);
+	cancelNextSwitch = false;
+	assert.equal(switches.length, 1);
+	assert.deepEqual(notices.map((n) => n.message), ["Switch cancelled."]);
+});
+
+test("/sessions project lists the current session and switches on pick", async () => {
+	notices.length = 0;
+	switches.length = 0;
 	selection = "Completed work";
 	await commands.get("sessions").handler("project", ctx);
-	const info = notices.find((n) => n.type === "info");
-	assert.ok(info, JSON.stringify(notices));
-	assert.match(info!.message, /pinata --session /);
-	assert.match(info!.message, /done1\.jsonl/);
+	assert.equal(switches.length, 1);
+	assert.match(switches[0], /done1\.jsonl/);
 });
 
 test("/sessions <query> with no match warns instead of selecting", async () => {
