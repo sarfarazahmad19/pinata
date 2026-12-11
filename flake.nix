@@ -68,12 +68,17 @@
           mnemopi-npm-src = ./nix/npm/mnemopi;
           bridge-src = ./nix/mnemopi-bridge.ts;
         };
+        sessions = pkgs.callPackage ./nix/packages/sessions.nix {
+          pi-core = pi-core;
+          sessions-src = ./pi/extensions/sessions;
+        };
         pinata = pkgs.callPackage ./nix/packages/pinata.nix {
           pi = pi-core;
           pi-packages = pi-extension-deps;
           pi-ui = pi-ui;
           pi-permissions = pi-permissions;
           mnemopi = mnemopi;
+          sessions = sessions;
           wrapper-src = ./nix/pi-wrapper.sh;
           config-dir = ./pi;
           extensions-dir = ./pi/extensions;
@@ -261,6 +266,32 @@
               touch "$out"
             '';
 
+          sessions-core = pkgs.runCommand "pinata-sessions-core"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+              env.SESSIONS_CORE = "${./pi/extensions/sessions/core.ts}";
+            }
+            ''
+              node --experimental-strip-types --test ${./checks/sessions-core.test.mts}
+              touch "$out"
+            '';
+
+          sessions = pkgs.runCommand "pinata-sessions"
+            {
+              nativeBuildInputs = [ pkgs.nodejs_24 ];
+            }
+            ''
+              mkdir -p "$TMPDIR/test"
+              cp ${./pi/extensions/sessions.ts} "$TMPDIR/test/sessions.ts"
+              cp -r ${./pi/extensions/sessions} "$TMPDIR/test/sessions"
+              test -f "$TMPDIR/test/sessions/core.ts"
+              test -f "$TMPDIR/test/sessions/cli.ts"
+              ln -s ${piPackages.pi-core}/lib/node_modules/@earendil-works/pi-coding-agent-install/node_modules "$TMPDIR/test/node_modules"
+              SESSIONS_EXTENSION="$TMPDIR/test/sessions.ts" \
+                node --experimental-strip-types --test ${./checks/sessions.test.mts}
+              touch "$out"
+            '';
+
           peer-messaging = pkgs.runCommand "pinata-peer-messaging"
             {
               nativeBuildInputs = [ pkgs.nodejs_24 ];
@@ -417,6 +448,11 @@
                 ${pi}/bin/pinata -p --no-session "/memory stats" > /dev/null
                 ${pi}/bin/pinata -p --no-session "/mnemopi" > /dev/null
                 ${pi}/bin/pinata -p --no-session "/session-title status" > /dev/null
+                ${pi}/bin/pinata sessions --help > "$TMPDIR/pinata-sessions-help.txt"
+                grep -F 'pinata sessions ls' "$TMPDIR/pinata-sessions-help.txt" > /dev/null
+                ${pi}/bin/pinata sessions ls --json > "$TMPDIR/pinata-sessions.json"
+                grep -F '"count": 0' "$TMPDIR/pinata-sessions.json" > /dev/null
+                ${pi}/bin/pinata -p --no-session "/sessions last" > /dev/null || true
                 rm -rf "$PI_WDIR_STATE_DIR/agent/extensions"
                 ln -s "$TMPDIR/old-extensions" "$PI_WDIR_STATE_DIR/agent/extensions"
                 ${pi}/bin/pinata --version > /dev/null

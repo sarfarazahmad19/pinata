@@ -149,4 +149,13 @@ export PI_SKIP_VERSION_CHECK=1
 export PI_TELEMETRY=0
 export MNEMOPI_NO_EMBEDDINGS=1
 
+# `pinata sessions ...` is handled by the packaged listing CLI, not Pi: it
+# never boots the agent loop. PINATA_BIN lets `sessions open` re-invoke this
+# wrapper to resume the matched session.
+if [[ "${1:-}" == "sessions" ]]; then
+  shift
+  export PINATA_BIN="$0"
+  exec "@SESSIONS_BIN@" "$@"
+fi
+
 exec "@PI_BIN@" "$@"
