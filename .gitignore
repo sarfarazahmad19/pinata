@@ -11,7 +11,7 @@ dist/
 .auth/
 auth.json
 auth.json.*
-sessions/
+/sessions/
 trust.json
 mcp-cache.json
 models-store.json
