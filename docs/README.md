@@ -77,7 +77,7 @@ Pi's picker (`pinata -r`, `/resume`) is per-directory. Piñata adds a cross-proj
 
 - `pinata sessions ls [--project|--all] [--named] [-n N] [--json]` lists recent sessions across projects, newest first.
 - `pinata sessions last` prints the resume command for the newest *completed* session; `pinata sessions open <query>` resumes the best name/id/text match.
-- `/sessions` brings the same listing into the TUI; picking a row shows its `pinata --session <path>` command.
+- `/sessions` brings the same listing into the TUI; picking a row switches to it in place.
 - Live sessions are marked `●` from the peers broker registration, so `last` never hands you a session still running elsewhere. Switching, renaming, and deleting stay with Pi's `/resume` picker.
 
 See [Sessions](sessions.md).

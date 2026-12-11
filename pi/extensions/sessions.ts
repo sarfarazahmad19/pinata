@@ -1,23 +1,24 @@
 /**
  * /sessions — browse Piñata sessions from inside the TUI.
  *
- *   /sessions                 List recent sessions (all projects), pick one
+ *   /sessions                 List recent sessions (all projects), pick one to switch to it
  *   /sessions project         Only sessions from this directory
  *   /sessions named           Only named/titled sessions
- *   /sessions last            Show the resume command for the newest completed session
+ *   /sessions last            Switch to the newest completed session
  *   /sessions <text>          Filter by name, id, or message text
  *
- * Switching itself stays with Pi's built-in `/resume` picker (search,
- * rename, delete); `/sessions` adds what the picker lacks: cross-project
- * listing, live-vs-completed state from the peers broker, and the exact
- * copy-pasteable `pinata --session <path>` command for the chosen session.
+ * Picking a row switches in place via `ctx.switchSession()` — the same
+ * lifecycle as Pi's `/resume` (session_before_switch cancellation,
+ * extension reload/rebind for the new session, trust re-resolution when
+ * the target cwd differs). `/resume` remains the place for rename/delete;
+ * `/sessions` adds cross-project listing and live-vs-completed state.
  * The listing core is shared with the packaged `pinata sessions` CLI
  * (`pi/extensions/sessions/`).
  */
 
 import { dirname, join } from "node:path";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext, ReplacedSessionContext } from "@earendil-works/pi-coding-agent";
 import {
 	annotateSessions,
 	filterSessions,
@@ -25,7 +26,6 @@ import {
 	lastCompleted,
 	parseListArgs,
 	readLiveSessionIds,
-	resumeCommand,
 	sessionProjectDirs,
 	type AnnotatedSession,
 } from "./sessions/core.ts";
@@ -35,16 +35,31 @@ async function loadSessions(ctx: ExtensionContext): Promise<AnnotatedSession[]> 
 	// Pi's list/listAll(dir) both treat dir as a single project directory, so
 	// enumerate the root's project subdirectories and filter by cwd afterwards.
 	const sessionsRoot = dirname(ctx.sessionManager.getSessionDir());
-	const infos = (await Promise.all((await sessionProjectDirs(sessionsRoot)).map((dir) => SessionManager.listAll(dir)))).flat();
+	const projectDirs = await sessionProjectDirs(sessionsRoot);
+	const lists = await Promise.all(projectDirs.map((dir) => SessionManager.listAll(dir)));
+	const infos = lists.flat();
 	const peersDb = process.env.PINATA_PEERS_DB ?? join(sessionsRoot, "peers.sqlite");
 	const liveIds = await readLiveSessionIds(peersDb);
 	return annotateSessions(infos, liveIds, ctx.sessionManager.getSessionId());
 }
 
+async function switchTo(ctx: ExtensionCommandContext, row: AnnotatedSession): Promise<void> {
+	if (row.state === "current") {
+		ctx.ui.notify("Already in this session.", "info");
+		return;
+	}
+	const result = await ctx.switchSession(row.path, {
+		withSession: async (nextCtx: ReplacedSessionContext) => {
+			nextCtx.ui.notify(`Switched to: ${formatRow(row, { now: new Date(), home: process.env.HOME ?? "" })}`, "info");
+		},
+	});
+	if (result.cancelled) ctx.ui.notify("Switch cancelled.", "warning");
+}
+
 function registerSessionsCommand(pi: ExtensionAPI): void {
 	pi.registerCommand("sessions", {
 		description: "List Piñata sessions across projects (usage: /sessions [project|named|last|<text>])",
-		async handler(args: string, ctx: ExtensionContext) {
+		async handler(args: string, ctx: ExtensionCommandContext) {
 			if (!ctx.hasUI) {
 				ctx.ui.notify("/sessions requires an interactive UI", "error");
 				return;
@@ -68,7 +83,8 @@ function registerSessionsCommand(pi: ExtensionAPI): void {
 
 			if (options.query === "last") {
 				const row = lastCompleted(rows);
-				ctx.ui.notify(row ? `Resume with:\n${resumeCommand(row)}` : "No completed sessions found.", row ? "info" : "warning");
+				if (row) await switchTo(ctx, row);
+				else ctx.ui.notify("No completed sessions found.", "warning");
 				return;
 			}
 
@@ -86,10 +102,10 @@ function registerSessionsCommand(pi: ExtensionAPI): void {
 			const now = new Date();
 			const home = process.env.HOME ?? "";
 			const choices = visible.map((row) => formatRow(row, { now, home }));
-			const choice = await ctx.ui.select("Select a session to get its resume command", choices);
+			const choice = await ctx.ui.select("Select a session to switch to", choices);
 			if (!choice) return;
 			const row = visible[choices.indexOf(choice)];
-			if (row) ctx.ui.notify(`Resume with:\n${resumeCommand(row)}`, "info");
+			if (row) await switchTo(ctx, row);
 		},
 	});
 }
