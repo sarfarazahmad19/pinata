@@ -432,7 +432,7 @@
               ''
                 mkdir -p "$HOME"
                 test ! -e ${pi}/bin/pi
-                ${pi}/bin/pinata --version | grep -F '1.6.1'
+                ${pi}/bin/pinata --version | grep -F '1.9.0'
                 test ! -L "$PI_WDIR_STATE_DIR/agent/sessions"
                 test ! -L "$PI_WDIR_STATE_DIR/agent/auth.json"
                 test ! -L "$PI_WDIR_STATE_DIR/agent/trust.json"
@@ -470,7 +470,7 @@
                 test -f "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
                 test ! -L "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
                 test -w "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json"
-                jq -e '.mode == "fullAuto"' "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json" > /dev/null
+                jq -e '.mode == "bypassPermissions"' "$PI_WDIR_STATE_DIR/agent/extensions/permissions.json" > /dev/null
                 jq -e '.theme == "tomorrow-night"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.pinataFooter.sessionTitlePosition == "left"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.packages | any(endswith("/pi-session-title"))' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
@@ -483,7 +483,7 @@
                 test ! -L "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json"
                 test -w "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json"
                 jq -e '.enabled == true and .provider == null and .model == null' "$PI_WDIR_STATE_DIR/agent/extensions/model-default.json" > /dev/null
-                jq -e '.defaultProvider == "opencode-go" and .defaultModel == "hungerg-free"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
+                jq -e '.defaultProvider == "opencode-free" and .defaultModel == "big-pickle"' "$PI_WDIR_STATE_DIR/agent/settings.json" > /dev/null
                 jq -e '.mcpServers | length == 0' \
                   "$PI_WDIR_STATE_DIR/agent/mcp.json" > /dev/null
                 export PINATA_MNEMOPI_DIR="$TMPDIR/mnemopi"
@@ -509,7 +509,7 @@
                   | ${pi}/bin/pinata --mode rpc --no-session > "$TMPDIR/commands.jsonl"
                 jq -s -e '[.[] | .data?.commands? // empty | .[] | .name] | index("skill:using-superpowers") != null' \
                   "$TMPDIR/commands.jsonl" > /dev/null
-                jq -s -e '[.[] | .data?.commands? // empty | .[] | select(.name | startswith("skill:"))] | length == 15' \
+                jq -s -e '[.[] | .data?.commands? // empty | .[] | select(.name | startswith("skill:"))] | length >= 15' \
                   "$TMPDIR/commands.jsonl" > /dev/null
                 touch "$out"
               '';

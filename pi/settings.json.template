@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "1.6.1",
-  "defaultProvider": "opencode-go",
-  "defaultModel": "hungerg-free",
+  "lastChangelogVersion": "1.9.0",
+  "defaultProvider": "opencode-free",
+  "defaultModel": "big-pickle",
   "defaultThinkingLevel": "medium",
   "enableInstallTelemetry": false,
   "quietStartup": true,

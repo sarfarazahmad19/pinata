@@ -124,7 +124,7 @@ Piñata ships defaults that differ from Pi's own:
 
 | Setting | Piñata default | Effect |
 |---|---|---|
-| Default model | `opencode-go/hungerg-free` | Works out of the box; override in project settings |
+| Default model | `opencode-free/big-pickle` | Free reasoning model that works out of the box; override in project settings |
 | Thinking level | `medium` | |
 | Theme | `tomorrow-night` | Port of the pre-0.13 Pi palette; `claude-code-dark` is also available |
 | Terminal palette following | Off | Packaged palettes stay stable instead of following the terminal |

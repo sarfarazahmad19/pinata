@@ -65,7 +65,7 @@ nix run .                     # try it
 nix profile install .#pinata  # install the `pinata` command
 ```
 
-Verify: `pinata --version` prints `1.6.1`; `/ping` in a session answers `pong!`. Inside your own flake, use `overlays.default` → `pkgs.pinata`.
+Verify: `pinata --version` prints `1.9.0`; `/ping` in a session answers `pong!`. Inside your own flake, use `overlays.default` → `pkgs.pinata`.
 
 **Uninstall:**
 

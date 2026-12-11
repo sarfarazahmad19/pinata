@@ -12,7 +12,10 @@ const agentDir = mkdtempSync(join(tmpdir(), "pinata-model-default-"));
 const extensionsDir = join(agentDir, "extensions");
 mkdirSync(extensionsDir, { recursive: true });
 // getAgentDir() reads this at call time, so it must be set before the extension runs.
+// The packaged Pi carries piConfig.name=pinata, so its agent-dir env var is
+// PINATA_CODING_AGENT_DIR; set both spellings so the test tracks either identity.
 process.env.PI_CODING_AGENT_DIR = agentDir;
+process.env.PINATA_CODING_AGENT_DIR = agentDir;
 const configFile = join(extensionsDir, "model-default.json");
 
 type Model = { provider: string; id: string };
@@ -266,7 +269,9 @@ test("a failed write is reported instead of throwing", async () => {
 	const blocked = join(agentDir, "blocked");
 	writeFileSync(blocked, "not a directory");
 	const previous = process.env.PI_CODING_AGENT_DIR;
+	const previousPinata = process.env.PINATA_CODING_AGENT_DIR;
 	process.env.PI_CODING_AGENT_DIR = blocked;
+	process.env.PINATA_CODING_AGENT_DIR = blocked;
 	try {
 		const { ctx, notifications } = context({ provider: "opencode-go", id: "hungerg-free" });
 
@@ -278,6 +283,8 @@ test("a failed write is reported instead of throwing", async () => {
 		assert.match(notifications.at(-1)?.message ?? "", /Write failed/);
 	} finally {
 		process.env.PI_CODING_AGENT_DIR = previous;
+		if (previousPinata === undefined) delete process.env.PINATA_CODING_AGENT_DIR;
+		else process.env.PINATA_CODING_AGENT_DIR = previousPinata;
 	}
 });
 
