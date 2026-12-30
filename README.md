@@ -6,7 +6,7 @@
   <img src="docs/images/pinata-transcript.png" alt="Piñata running a coding task: grouped tool cards, an edit diff, and the compact footer" width="1000">
 </p>
 
-## What Piñata is
+## What is Piñata?
 
 Piñata is a distribution of [Pi](https://pi.dev) that makes Pi feel like Claude Code: Claude-style tool cards, diffs, footer, and permission modes, plus project memory and session-to-session messaging. It installs as `pinata`, not `pi`, and leaves `~/.pi/agent` untouched — credentials are linked on first launch, with no account, telemetry, or service in the path.
 
