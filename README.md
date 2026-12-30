@@ -3,7 +3,7 @@
 **Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
 
 <p align="center">
-  <img src="docs/images/pinata-thinking.png" alt="Piñata showing live thinking, tool progress, and compact footer" width="1000">
+  <img src="docs/images/pinata-transcript.png" alt="Piñata running a coding task: grouped tool cards, an edit diff, and the compact footer" width="1000">
 </p>
 
 ## What Piñata is
@@ -23,6 +23,10 @@ Design references are **Claude Code** (interaction model) and **Oh My Pi** (appr
 | Grouped tool cards, syntax-highlighted args, real diffs, live thinking with `Thought for Ns` | `pi-claude-code-ui` (pi-cc-tools), Claude Code’s transcript |
 | One-line footer: mode, peers, branch, title, model, context, memory, tokens — `/compact-footer` | Claude Code’s status line, `compact-footer.ts` |
 | `tomorrow-night` (default) and `claude-code-dark` — `/theme` | Pi’s pre-0.13 palette; Claude Code’s palette |
+
+<p align="center">
+  <img src="docs/images/pinata-summary.png" alt="Piñata showing a diff, grouped tool results, a concise summary, and the compact footer" width="1000">
+</p>
 
 ### Approvals and safety
 
