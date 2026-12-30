@@ -70,12 +70,6 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 - **Oh My Pi** — approval ergonomics and memory-engine reference
 - **Pi** — upstream agent loop, tools, session format, palette, and SDK
 
-## Piñata vs. Claude Code
-
-Piñata is Claude Code's interaction model rebuilt on the open-source Pi runtime instead of Anthropic's closed one — with a few additions Claude Code doesn't have, and a few native Claude Code systems it only approximates.
-
-The essential differences: an open, any-model stack instead of a closed vendor product; a yolo default posture instead of Manual; extension-layer pattern guardrails instead of a native permission engine (use an OS sandbox for a real boundary); and extras Claude Code lacks — peer messaging, cross-project sessions, automatic SQLite memory, and the `pi-lens` diagnostics engine. Everything else — agent loop, tools, session format, SDK — is upstream Pi, unchanged.
-
 ## Similar projects
 
 | Project | What it is | How it differs from Piñata |
