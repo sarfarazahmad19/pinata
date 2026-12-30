@@ -8,9 +8,18 @@
 
 ## What Piñata is
 
-A terminal coding agent that feels like Claude Code but runs on any model. It is a pinned distribution of [Pi](https://pi.dev): upstream Pi’s agent loop and tools, wrapped in Claude Code’s interaction model, plus memory and peer sessions that Claude Code doesn’t have.
+Piñata is a distribution of [Pi](https://pi.dev) that makes Pi feel like Claude Code: Claude-style tool cards, diffs, footer, and permission modes, plus project memory and session-to-session messaging. It installs as `pinata`, not `pi`, and leaves `~/.pi/agent` untouched — credentials are linked on first launch, with no account, telemetry, or service in the path.
 
-It installs as `pinata`, not `pi`, keeps its own state directory, links your existing `~/.pi/agent` credentials on first launch, and has no account, telemetry, or service in the path.
+**Batteries included:**
+
+- Claude Code-style transcript: grouped tool cards, diffs, live thinking, one-line footer
+- `Shift+Tab` permission modes, Guardrails, and `/plan`
+- Cross-project sessions (`pinata sessions`, `/sessions`) with automatic titles
+- Sticky model selection (`/model`, `Ctrl+P`) and free-provider catalog
+- Local SQLite project memory (`/memory`)
+- Peer messaging between sessions on the same machine (`/peers`)
+- Lazy MCP proxy, bundled Superpowers skills, and `pi-lens` diagnostics
+- `tomorrow-night` and `claude-code-dark` themes
 
 ## What’s inside
 
