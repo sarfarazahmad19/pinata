@@ -46,7 +46,7 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 
 `~/.pi/agent` is never touched — only linked.
 
-## Documentation
+## Additional Documentation
 
 - [Documentation index](docs/README.md) — Piñata vs. upstream Pi, feature by feature
 - [Configuration](docs/configuration.md) — state layout, settings, footer, themes, keybindings, MCP
@@ -54,6 +54,21 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 - [Memory](docs/memory.md) · [Peer messaging](docs/peer-messaging.md) · [Session titles](docs/session-titles.md) · [Sessions](docs/sessions.md)
 
 `nix develop` for the toolchain, `nix flake check` for the smoke test and the per-feature suites.
+
+## Credits
+
+- [`pi-claude-code-ui`](https://github.com/FammasMaz/pi-cc-tools) — Claude Code-style transcript: grouped tool cards, diffs, live thinking
+- [`pi-permissions`](https://github.com/rHedBull/pi-permissions) — Claude Code’s `Shift+Tab` permission modes
+- `@aliou/pi-guardrails` — catastrophic-command analysis and protected paths
+- `@narumitw/pi-plan-mode` — `/plan` read-only exploration
+- `@oipsanthony/pi-session-title` — automatic session titles and terminal tab sync
+- `@oh-my-pi/pi-mnemopi` — local SQLite project memory engine
+- `claude-peers` — peer messaging model, ported to Pi
+- `pi-free` — free-provider catalog
+- `pi-mcp-adapter` — lazy MCP proxy
+- **Claude Code** — interaction model and status-line reference
+- **Oh My Pi** — approval ergonomics and memory-engine reference
+- **Pi** — upstream agent loop, tools, session format, palette, and SDK
 
 ## Piñata vs. Claude Code
 
@@ -75,17 +90,3 @@ The essential differences: an open, any-model stack instead of a closed vendor p
 - **Not a hosted service.** No endpoint, account, or telemetry.
 - **Not a sandbox.** Modes and Guardrails are guardrails — see [safety limitations](docs/permission-modes.md#safety-limitations).
 
-## Credits
-
-- [`pi-claude-code-ui`](https://github.com/FammasMaz/pi-cc-tools) — Claude Code-style transcript: grouped tool cards, diffs, live thinking
-- [`pi-permissions`](https://github.com/rHedBull/pi-permissions) — Claude Code’s `Shift+Tab` permission modes
-- `@aliou/pi-guardrails` — catastrophic-command analysis and protected paths
-- `@narumitw/pi-plan-mode` — `/plan` read-only exploration
-- `@oipsanthony/pi-session-title` — automatic session titles and terminal tab sync
-- `@oh-my-pi/pi-mnemopi` — local SQLite project memory engine
-- `claude-peers` — peer messaging model, ported to Pi
-- `pi-free` — free-provider catalog
-- `pi-mcp-adapter` — lazy MCP proxy
-- **Claude Code** — interaction model and status-line reference
-- **Oh My Pi** — approval ergonomics and memory-engine reference
-- **Pi** — upstream agent loop, tools, session format, palette, and SDK
