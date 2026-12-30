@@ -14,15 +14,13 @@ It installs as `pinata`, not `pi`, keeps its own state directory, links your exi
 
 ## What’s inside
 
-Design references are **Claude Code** (interaction model) and **Oh My Pi** (approval ergonomics, memory engine). Every item names the upstream it comes from — little here is invented; the glue around it is.
+Design references are **Claude Code** (interaction model) and **Oh My Pi** (approval ergonomics, memory engine). Upstream components are credited under [Credits](#credits).
 
 ### Interface
 
-| What you get | Where it comes from |
-|---|---|
-| Grouped tool cards, syntax-highlighted args, real diffs, live thinking with `Thought for Ns` | `pi-claude-code-ui` (pi-cc-tools), Claude Code’s transcript |
-| One-line footer: mode, peers, branch, title, model, context, memory, tokens — `/compact-footer` | Claude Code’s status line, `compact-footer.ts` |
-| `tomorrow-night` (default) and `claude-code-dark` — `/theme` | Pi’s pre-0.13 palette; Claude Code’s palette |
+- Grouped tool cards, syntax-highlighted args, real diffs, live thinking with `Thought for Ns`
+- One-line footer: mode, peers, branch, title, model, context, memory, tokens — `/compact-footer`
+- `tomorrow-night` (default) and `claude-code-dark` — `/theme`
 
 <p align="center">
   <img src="docs/images/pinata-summary.png" alt="Piñata showing a diff, grouped tool results, a concise summary, and the compact footer" width="1000">
@@ -30,34 +28,26 @@ Design references are **Claude Code** (interaction model) and **Oh My Pi** (appr
 
 ### Approvals and safety
 
-| What you get | Where it comes from |
-|---|---|
-| `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches | Claude Code’s modes via `pi-permissions`, defaulting to `bypassPermissions` (OMP-style yolo) |
-| Catastrophic commands, shell tricks, and protected paths blocked in every mode | `@aliou/pi-guardrails` |
-| `/plan` — read-only exploration until you approve | `@narumitw/pi-plan-mode`, Claude Code’s Plan mode |
+- `Shift+Tab` modes: `default`, `acceptEdits`, `fullAuto`, `bypassPermissions`, saved between launches — defaults to `bypassPermissions` (OMP-style yolo)
+- Catastrophic commands, shell tricks, and protected paths blocked in every mode
+- `/plan` — read-only exploration until you approve
 
 Not copied from Oh My Pi: its AST-level Bash analysis and cached per-directory grants. Piñata approximates them with pattern rules and session approvals.
 
 ### Sessions and models
 
-| What you get | Where it comes from |
-|---|---|
-| Sessions title themselves and sync the terminal tab | `@oipsanthony/pi-session-title`, like Claude Code |
-| `pinata sessions ls/last/open` + `/sessions` — cross-project listing with live/completed markers | Pi's per-directory picker, extended in the wrapper/extension layer (this feature) |
-| Your model pick survives restarts — `/model`, `Ctrl+P` | Claude Code behavior, `persist-model-default.ts` |
+- Sessions title themselves and sync the terminal tab
+- `pinata sessions ls/last/open` + `/sessions` — cross-project listing with live/completed markers
+- Your model pick survives restarts — `/model`, `Ctrl+P`
 
 ### Memory and peers
 
-| What you get | Where it comes from |
-|---|---|
-| Project memory: recall, retention every 4 turns, 8 `mnemopi_*` tools, local SQLite — `/memory` | `@oh-my-pi/pi-mnemopi` engine, wired up by our bridge and retention hooks |
-| Sessions on one machine discover and message each other — `/peers` | `claude-peers`, ported to Pi |
+- Project memory: recall, retention every 4 turns, 8 `mnemopi_*` tools, local SQLite — `/memory`
+- Sessions on one machine discover and message each other — `/peers`
 
 ### Providers and MCP
 
-| What you get | Where it comes from |
-|---|---|
-| Free-provider catalog, local/OpenAI-compatible providers, lazy MCP proxy | `pi-free`, `pi-mcp-adapter` |
+- Free-provider catalog, local/OpenAI-compatible providers, lazy MCP proxy
 
 ## Install
 
@@ -123,3 +113,18 @@ The essential differences: an open, any-model stack instead of a closed vendor p
 - **Not a fork.** Pi’s tools, session format, `/resume`, `/fork`, skills, and SDK are upstream.
 - **Not a hosted service.** No endpoint, account, or telemetry.
 - **Not a sandbox.** Modes and Guardrails are guardrails — see [safety limitations](docs/permission-modes.md#safety-limitations).
+
+## Credits
+
+- [`pi-claude-code-ui`](https://github.com/FammasMaz/pi-cc-tools) — Claude Code-style transcript: grouped tool cards, diffs, live thinking
+- [`pi-permissions`](https://github.com/rHedBull/pi-permissions) — Claude Code’s `Shift+Tab` permission modes
+- `@aliou/pi-guardrails` — catastrophic-command analysis and protected paths
+- `@narumitw/pi-plan-mode` — `/plan` read-only exploration
+- `@oipsanthony/pi-session-title` — automatic session titles and terminal tab sync
+- `@oh-my-pi/pi-mnemopi` — local SQLite project memory engine
+- `claude-peers` — peer messaging model, ported to Pi
+- `pi-free` — free-provider catalog
+- `pi-mcp-adapter` — lazy MCP proxy
+- **Claude Code** — interaction model and status-line reference
+- **Oh My Pi** — approval ergonomics and memory-engine reference
+- **Pi** — upstream agent loop, tools, session format, palette, and SDK
