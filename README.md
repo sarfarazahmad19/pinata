@@ -1,4 +1,4 @@
-# Piñata 🥧📦
+# <img src="docs/images/pinata-logo.png" alt="Piñata" width="44"> Piñata
 
 **Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
 
