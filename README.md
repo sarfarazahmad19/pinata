@@ -70,13 +70,5 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 - **Oh My Pi** — approval ergonomics and memory-engine reference
 - **Pi** — upstream agent loop, tools, session format, palette, and SDK
 
-## Similar projects
-
-| Project | What it is | How it differs from Piñata |
-|---|---|---|
-| [Oh My Pi](https://github.com/can1357/oh-my-pi) | Large Pi fork/runtime (`omp`) with IDE/LSP/MCP/memory features | Forks Pi and rebrands the runtime; Piñata wraps upstream Pi as a Nix distribution. |
-| [monopi](https://github.com/ifiokjr/monopi) | One-click setup for pi-coding-agent (extensions, themes, prompts, skills) | Curated setup bundle, but not a Nix-flake, reproducible distro with the same runtime isolation. |
-| [Raffo/pi-coding-agent-nix](https://github.com/Raffo/pi-coding-agent-nix), [rrvsh/pi-coding-agent-nix](https://github.com/rrvsh/pi-coding-agent-nix) | Nix flakes packaging pi-coding-agent | Package Pi; Piñata adds curated UX, safety, memory, peers, and config wiring. |
-
 > **Note:** Piñata is not a fork — Pi’s tools, session format, `/resume`, `/fork`, skills, and SDK are upstream. It is not a hosted service (no endpoint, account, or telemetry) and not a sandbox — modes and Guardrails are guardrails; see [safety limitations](docs/permission-modes.md#safety-limitations).
 
