@@ -22,7 +22,7 @@ Piñata is a distribution of [Pi](https://pi.dev) that makes Pi feel like Claude
 - `tomorrow-night` and `claude-code-dark` themes
 
 <p align="center">
-  <img src="docs/images/pinata-summary.png" alt="Piñata showing a diff, grouped tool results, a concise summary, and the compact footer" width="1000">
+  <img src="docs/images/pinata-batteries.png" alt="Annotated Piñata screenshot highlighting bundled skills, grouped tool cards, inline diffs, session titles, permission modes, project memory, and peer messaging" width="1000">
 </p>
 
 ## Install
