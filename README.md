@@ -1,6 +1,6 @@
 # <img src="docs/images/pinata-logo.png" alt="Piñata" width="44"> Piñata
 
-**Claude Code’s workflow, your choice of model, and the batteries it never shipped.**
+**Pi, with Claude Code’s interface and batteries included.**
 
 <p align="center">
   <img src="docs/images/pinata-transcript.png" alt="Piñata running a coding task: grouped tool cards, an edit diff, and the compact footer" width="1000">
