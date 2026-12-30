@@ -78,9 +78,5 @@ rm -rf ~/.local/state/pinata   # optional: sessions, memory, peers
 | [monopi](https://github.com/ifiokjr/monopi) | One-click setup for pi-coding-agent (extensions, themes, prompts, skills) | Curated setup bundle, but not a Nix-flake, reproducible distro with the same runtime isolation. |
 | [Raffo/pi-coding-agent-nix](https://github.com/Raffo/pi-coding-agent-nix), [rrvsh/pi-coding-agent-nix](https://github.com/rrvsh/pi-coding-agent-nix) | Nix flakes packaging pi-coding-agent | Package Pi; Piñata adds curated UX, safety, memory, peers, and config wiring. |
 
-## What Piñata is not
-
-- **Not a fork.** Pi’s tools, session format, `/resume`, `/fork`, skills, and SDK are upstream.
-- **Not a hosted service.** No endpoint, account, or telemetry.
-- **Not a sandbox.** Modes and Guardrails are guardrails — see [safety limitations](docs/permission-modes.md#safety-limitations).
+> **Note:** Piñata is not a fork — Pi’s tools, session format, `/resume`, `/fork`, skills, and SDK are upstream. It is not a hosted service (no endpoint, account, or telemetry) and not a sandbox — modes and Guardrails are guardrails; see [safety limitations](docs/permission-modes.md#safety-limitations).
 
