@@ -10,16 +10,17 @@
 
 Piñata is a distribution of [Pi](https://pi.dev) that makes Pi feel like Claude Code: Claude-style tool cards, diffs, footer, and permission modes, plus project memory and session-to-session messaging. It installs as `pinata`, not `pi`, and leaves `~/.pi/agent` untouched — credentials are linked on first launch, with no account, telemetry, or service in the path.
 
-**Batteries included:**
+**Batteries included** (numbered as in the screenshot below):
 
-- Claude Code-style transcript: grouped tool cards, diffs, live thinking, one-line footer
-- `Shift+Tab` permission modes, Guardrails, and `/plan`
-- Cross-project sessions (`pinata sessions`, `/sessions`) with automatic titles
-- Sticky model selection (`/model`, `Ctrl+P`) and free-provider catalog
-- Local SQLite project memory (`/memory`)
-- Peer messaging between sessions on the same machine (`/peers`)
-- Lazy MCP proxy, bundled Superpowers skills, and `pi-lens` diagnostics
-- `tomorrow-night` and `claude-code-dark` themes
+1. **Bundled methodology skills** — Superpowers skills load automatically; `pi-lens` diagnostics run on every edit.
+2. **Grouped tool cards** — Claude Code-style transcript with live thinking and a one-line footer.
+3. **Inline edit diffs** — syntax-highlighted diffs right in the transcript.
+4. **Automatic session titles** — cross-project sessions via `pinata sessions` and `/sessions`.
+5. **Permission modes** — `Shift+Tab` modes, Guardrails, and `/plan`.
+6. **Local project memory** — SQLite-backed Mnemopi memory via `/memory`.
+7. **Peer messaging** — sessions message each other via `/peers`.
+
+Also included: sticky model selection (`/model`, `Ctrl+P`) and free-provider catalog; lazy MCP proxy; `tomorrow-night` and `claude-code-dark` themes.
 
 <p align="center">
   <img src="docs/images/pinata-batteries.png" alt="Annotated Piñata screenshot highlighting bundled skills, grouped tool cards, inline diffs, session titles, permission modes, project memory, and peer messaging" width="1000">
