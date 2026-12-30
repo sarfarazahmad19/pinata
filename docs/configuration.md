@@ -143,7 +143,6 @@ Notes:
 - An unavailable or credential-less saved model produces a warning and leaves the session on the settings model.
 - The file is user state, not a shipped default: it is seeded once and never overwritten by updates. Delete it or run `/persist-model reset` to clear it.
 
-See the README's [Model defaults](../README.md#model-defaults) section for the short version.
 
 ## Themes
 
